@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Input, Select, Button, Table, Space, Card, message, Tag, Tooltip } from 'antd';
 import { SearchOutlined, ClearOutlined, UserOutlined, EditOutlined } from '@ant-design/icons';
 import axios from 'axios';
+import { useLOVValues } from '../hooks/useLOVValues';
 
 const { Option } = Select;
 
@@ -15,27 +16,29 @@ const AdvancedEmployeeSearch = ({ onSelectEmployee, onEditEmployee }) => {
   const [location, setLocation] = useState('');
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(false);
+   const { lovValues: departmentOptions, loading: loadingDepartments } = useLOVValues(4, 'department');
+   const { lovValues: locationOptions, loading: loadingLocations } = useLOVValues(4, 'location');
 
   // Department options (can be fetched from API or LOV)
-  const departmentOptions = [
-    'IT',
-    'HR',
-    'Finance',
-    'Purchase',
-    'Admin',
-    'Operations',
-    'OtherDept'
-  ];
+  // const departmentOptions = [
+  //   'IT',
+  //   'HR',
+  //   'Finance',
+  //   'Purchase',
+  //   'Admin',
+  //   'Operations',
+  //   'OtherDept'
+  // ];
 
   // Location options (can be fetched from API or LOV)
-  const locationOptions = [
-    'BANGALORE',
-    'MUMBAI',
-    'DELHI',
-    'CHENNAI',
-    'KOLKATA',
-    'PATNA'
-  ];
+  // const locationOptions = [
+  //   'BANGALORE',
+  //   'MUMBAI',
+  //   'DELHI',
+  //   'CHENNAI',
+  //   'KOLKATA',
+  //   'PATNA'
+  // ];
 
   const handleSearch = async () => {
     try {
@@ -189,7 +192,7 @@ const AdvancedEmployeeSearch = ({ onSelectEmployee, onEditEmployee }) => {
             allowClear
           />
 
-          <Select
+          {/* <Select
             placeholder="Filter by Department"
             value={department || undefined}
             onChange={setDepartment}
@@ -201,9 +204,38 @@ const AdvancedEmployeeSearch = ({ onSelectEmployee, onEditEmployee }) => {
                 {dept}
               </Option>
             ))}
-          </Select>
-
+          </Select> */}
           <Select
+            placeholder="Filter by Department"
+            value={department || undefined}
+            onChange={setDepartment}
+            style={{ width: 200 }}
+            allowClear
+            showSearch
+            loading={loadingDepartments}
+          >
+            {departmentOptions.map((dept) => (
+              <Option key={dept.lovId} value={dept.lovValue}>
+                {dept.lovDisplayValue}
+              </Option>
+            ))}
+          </Select>
+          <Select
+            placeholder="Filter by Location"
+            value={location || undefined}
+            onChange={setLocation}
+            style={{ width: 200 }}
+            allowClear
+            showSearch
+            loading={loadingLocations}
+          >
+            {locationOptions.map((loc) => (
+              <Option key={loc.lovId} value={loc.lovValue}>
+                {loc.lovDisplayValue}
+              </Option>
+            ))}
+          </Select>
+          {/* <Select
             placeholder="Filter by Location"
             value={location || undefined}
             onChange={setLocation}
@@ -215,7 +247,7 @@ const AdvancedEmployeeSearch = ({ onSelectEmployee, onEditEmployee }) => {
                 {loc}
               </Option>
             ))}
-          </Select>
+          </Select> */}
 
           <Button
             type="primary"

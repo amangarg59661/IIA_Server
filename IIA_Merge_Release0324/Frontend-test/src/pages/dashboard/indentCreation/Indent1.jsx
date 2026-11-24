@@ -1692,6 +1692,7 @@ const fetchBudgetCodesByProject = async (projectCode) => {
                             options: locationDropdown,
                         }
                         ] : []),
+                        ...(indentType === "job" ? [
                         {
                             name: "isItARateContractIndent",
                             type: "checkbox",
@@ -1721,6 +1722,7 @@ const fetchBudgetCodesByProject = async (projectCode) => {
                                 span: 2,
                                 placeholder: "Select one or more job codes",
                             }
+                        ] : []),
                         ] : []),
                     ].filter(Boolean),
                 },

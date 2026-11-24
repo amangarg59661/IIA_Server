@@ -16,26 +16,50 @@ const PurchaseHistoryModal = ({ open, onClose, materialCode, materialDescription
     const fetchPurchaseHistory = async () => {
         setLoading(true);
         try {
-            const { data } = await axios.get(`/api/indents/material/purchase-history/${materialCode}`);
+            // const { data } = await axios.get(`/api/indents/material/purchase-history/${materialCode}`);
 
-            if (data.success) {
-                setHistoryData(data.data || []);
-                if (data.data.length === 0) {
-                    message.info('No purchase history found for this material');
-                }
-            } else {
-                message.error(data.message || 'Failed to fetch purchase history');
-                setHistoryData([]);
-            }
-        } catch (error) {
-            console.error('Error fetching purchase history:', error);
-            if (error.response?.status === 404) {
-                message.info('No purchase history found for this material');
-            } else {
-                message.error('Failed to fetch purchase history');
-            }
-            setHistoryData([]);
-        } finally {
+            // if (data.success) {
+            //     setHistoryData(data.data || []);
+            //     if (data.data.length === 0) {
+            //         message.info('No purchase history found for this ma terial');
+            //     }
+            // } else {
+            //     message.error(data.message || 'Failed to fetch purchase history');
+            //     setHistoryData([]);
+            // }
+            const { data } = await axios.get(`/api/indents/material/purchase-history/${materialCode}`);
+const { responseStatus, responseData } = data;
+
+if (responseStatus?.statusCode === 0) {
+    const history = responseData || [];
+    setHistoryData(history);
+    if (history.length === 0) {
+        message.info('No purchase history found for this material');
+    }
+} else {
+    message.error(responseStatus?.message || 'Failed to fetch purchase history');
+    setHistoryData([]);
+}
+        // } catch (error) {
+        //     console.error('Error fetching purchase history:', error);
+        //     if (error.response?.status === 404) {
+        //         message.info('No purchase history found for this material');
+        //     } else {
+        //         message.error('Failed to fetch purchase history');
+        //     }
+        //     setHistoryData([]);
+        // } finally {
+ } catch (error) {
+    console.error('Error fetching purchase history:', error);
+    const responseStatus = error.response?.data?.responseStatus;
+
+    if (responseStatus?.statusCode === 5001) {
+        message.info('No purchase history found for this material');
+    } else {
+        message.error(responseStatus?.message || 'Failed to fetch purchase history');
+    }
+    setHistoryData([]);
+} finally {
             setLoading(false);
         }
     };
