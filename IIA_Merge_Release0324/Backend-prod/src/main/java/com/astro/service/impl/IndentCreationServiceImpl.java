@@ -72,11 +72,7 @@ private PaymentVoucherReposiotry paymentVoucherReposiotry;
 
     @Autowired
     private IndentMaterialMappingRepository indentMaterialMappingRepository;
- @Autowired
-private GrnMasterRepository grnMasterRepository;
-
-@Autowired
-private PaymentVoucherReposiotry paymentVoucherReposiotry;
+ 
     @Autowired
     private ProjectMasterRepository projectMasterRepository;
 

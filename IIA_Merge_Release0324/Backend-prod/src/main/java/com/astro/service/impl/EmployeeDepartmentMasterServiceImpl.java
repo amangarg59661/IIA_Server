@@ -762,30 +762,42 @@ public EmployeeDepartmentMasterResponseDto getEmployeeDetailsByUserId(Integer us
 }
 
 // TC_15 FIX: Advanced employee search with multiple filters
+// @Override
+// public List<EmployeeDepartmentMasterResponseDto> advancedSearch(String searchTerm, String department, String location) {
+//     List<EmployeeDepartmentMaster> employees;
+
+//     // If all filters are null/empty, return all active employees
+//     if ((searchTerm == null || searchTerm.trim().isEmpty()) &&
+//         (department == null || department.trim().isEmpty()) &&
+//         (location == null || location.trim().isEmpty())) {
+//         employees = employeeRepository.findByIsDraftFalse();
+//     }
+//     // If department is specified
+//     else if (department != null && !department.trim().isEmpty()) {
+//         employees = employeeRepository.findByDepartmentNameContainingIgnoreCaseAndIsDraftFalse(department);
+//     }
+//     // If location is specified
+//     else if (location != null && !location.trim().isEmpty()) {
+//         employees = employeeRepository.findByLocationContainingIgnoreCaseAndIsDraftFalse(location);
+//     }
+//     // Otherwise use general search term
+//     else {
+//         employees = employeeRepository.searchEmployees(searchTerm);
+//     }
+
+//     return employees.stream()
+//             .map(this::mapToResponseDTO)
+//             .collect(Collectors.toList());
+// }
 @Override
 public List<EmployeeDepartmentMasterResponseDto> advancedSearch(String searchTerm, String department, String location) {
-    List<EmployeeDepartmentMaster> employees;
+    String term = searchTerm == null ? "" : searchTerm.trim();
+    String dept = department == null ? "" : department.trim();
+    String loc  = location == null ? "" : location.trim();
 
-    // If all filters are null/empty, return all active employees
-    if ((searchTerm == null || searchTerm.trim().isEmpty()) &&
-        (department == null || department.trim().isEmpty()) &&
-        (location == null || location.trim().isEmpty())) {
-        employees = employeeRepository.findByIsDraftFalse();
-    }
-    // If department is specified
-    else if (department != null && !department.trim().isEmpty()) {
-        employees = employeeRepository.findByDepartmentNameContainingIgnoreCaseAndIsDraftFalse(department);
-    }
-    // If location is specified
-    else if (location != null && !location.trim().isEmpty()) {
-        employees = employeeRepository.findByLocationContainingIgnoreCaseAndIsDraftFalse(location);
-    }
-    // Otherwise use general search term
-    else {
-        employees = employeeRepository.searchEmployees(searchTerm);
-    }
-
-    return employees.stream()
+    // All three filters are optional and combined with AND.
+    // With all three blank this returns every non-draft employee, as before.
+    return employeeRepository.searchEmployeesWithFilters(term, dept, loc).stream()
             .map(this::mapToResponseDTO)
             .collect(Collectors.toList());
 }

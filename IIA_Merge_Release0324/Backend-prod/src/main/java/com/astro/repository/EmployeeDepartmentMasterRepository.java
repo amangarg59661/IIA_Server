@@ -37,7 +37,20 @@ public interface EmployeeDepartmentMasterRepository extends JpaRepository<Employ
     
     // Add this method
     List<EmployeeDepartmentMaster> findByDepartmentNameAndStatusAndIsDraftFalse(String departmentName, String status);
-    
+    // Advanced search: every filter that is supplied is combined with AND
+@Query("SELECT e FROM EmployeeDepartmentMaster e WHERE e.isDraft = false AND " +
+       "(:searchTerm = '' OR " +
+       "LOWER(e.employeeId) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
+       "LOWER(e.employeeName) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
+       "LOWER(e.departmentName) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
+       "LOWER(e.location) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
+       "LOWER(e.designation) LIKE LOWER(CONCAT('%', :searchTerm, '%'))) AND " +
+       "(:department = '' OR LOWER(e.departmentName) LIKE LOWER(CONCAT('%', :department, '%'))) AND " +
+       "(:location = '' OR LOWER(e.location) LIKE LOWER(CONCAT('%', :location, '%')))")
+List<EmployeeDepartmentMaster> searchEmployeesWithFilters(
+        @Param("searchTerm") String searchTerm,
+        @Param("department") String department,
+        @Param("location") String location);
     // ✅ ADD THIS: Case-insensitive search for employee name
     @Query("SELECT e FROM EmployeeDepartmentMaster e WHERE LOWER(TRIM(e.employeeName)) = LOWER(TRIM(:employeeName)) AND e.status = :status AND e.isDraft = false")
     Optional<EmployeeDepartmentMaster> findByEmployeeNameIgnoreCaseAndStatusAndIsDraftFalse(
