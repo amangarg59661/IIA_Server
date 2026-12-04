@@ -189,7 +189,7 @@ BigDecimal totalValue = serviceOrderMaterials.stream()
 serviceOrder.setTotalValueOfSo(totalValue);
         budgetService.checkBudgetForSo(soId, tenderId, serviceOrderMaterials);
         serviceOrderRepository.save(serviceOrder);
-
+        workflowService.initiateWorkflow(serviceOrder.getSoId(), "SO Workflow", serviceOrderRequestDTO.getCreatedBy());
         return mapToResponseDTO(serviceOrder);
     }
 

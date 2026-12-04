@@ -261,7 +261,7 @@ const LineItem = ({
                     position: "relative",
                   }}
                 >
-                  {showAndRemove && (
+                  {showAndRemove && fields.length > 1 && (
                     <DeleteOutlined
                       onClick={() => remove(name)}
                       style={{
@@ -270,6 +270,7 @@ const LineItem = ({
                         right: "10px",
                         fontSize: "18px",
                         cursor: "pointer",
+                        color: "#ff4d4f",
                       }}
                     />
                   )}

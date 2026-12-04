@@ -8,7 +8,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -77,7 +78,7 @@ public interface PurchaseOrderAttributesRepository extends JpaRepository<Purchas
         WHERE attr.materialCode = :materialCode
         ORDER BY po.createdDate DESC
         """)
-   List<com.astro.dto.workflow.MaterialPurchaseHistoryDTO> findPurchaseHistoryByMaterialCode(@Param("materialCode") String materialCode);
+   Page <com.astro.dto.workflow.MaterialPurchaseHistoryDTO> findPurchaseHistoryByMaterialCode(@Param("materialCode") String materialCode, Pageable pageable);
 
    @Query(value = """
         SELECT po.po_id, po.indent_id, po.vendor_name, po.vendor_id,

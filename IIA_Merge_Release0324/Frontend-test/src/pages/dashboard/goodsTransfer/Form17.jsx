@@ -1,4 +1,4 @@
-import { Card, Form, message } from "antd";
+import { Card, Form, message, Input } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { renderFormFields } from "../../../utils/CommonFunctions";
 import Heading from "../../../components/DKG_Heading";
@@ -18,7 +18,22 @@ const Form17 = () => {
   const [form] = Form.useForm();
   // const {userId} = useSelector(state => state.auth)
   const [modalOpen, setModalOpen] = useState(false)
-  const [formData, setFormData] = useState({materialDtlList: [], senderCustodianId: userId,receiverCustodianId: role === 'Store Person' ? userId : null, senderLocationId: "BNG"});
+  const [formData, setFormData] = useState({
+    materialDtlList: [],
+    senderCustodianId: userId,
+    receiverCustodianId: null,
+    senderLocationId: "BNG",
+    receiverLocationId: "BNG",
+    isReturnToStore: false,
+  });
+
+  useEffect(() => {
+    if (userId && !formData.senderCustodianId) {
+      setFormData((prev) => ({ ...prev, senderCustodianId: userId }));
+      form.setFieldValue("senderCustodianId", userId);
+    }
+  }, [userId]);
+  // const [formData, setFormData] = useState({materialDtlList: [], senderCustodianId: userId,receiverCustodianId: role === 'Store Person' ? userId : null, senderLocationId: "BNG"});
   const onFinish = async () => {
 
 //     if (role === 'Store Person' && !formData.reasonForTransfer) {
@@ -27,6 +42,14 @@ const Form17 = () => {
 // }
     if(!formData.gtDate) {
       message.error("Please enter the Goods Transfer Date.");
+      return;
+    }
+     if(!formData.receiverLocationId) {
+      message.error("Please select a Receiver Field Station.");
+      return;
+    }
+    if(!formData.isReturnToStore && !formData.receiverCustodianId) {
+      message.error("Please select a Receiver Custodian.");
       return;
     }
     if(!formData.materialDtlList?.length) {
@@ -44,10 +67,30 @@ const Form17 = () => {
       message.error(`Please enter the quantity for material ${item.materialDesc}.`);
       return; 
     }
+    if (!item.receiverLocatorId) {
+        message.error(`Please select a Receiver Locator for material ${item.materialDesc || item.materialCode}.`);
+        return;
+      }
   }
     try{
-      const {data} = await axios.post("/api/process-controller/createGt", {...formData, createdBy: userId})
-      setFormData({...formData, gtId: data?.responseData?.processNo});
+      // const {data} = await axios.post("/api/process-controller/createGt", {...formData, createdBy: userId})
+      // setFormData({...formData, gtId: data?.responseData?.processNo});
+      const payload = {
+        ...formData,
+        senderLocationId: formData.senderLocationId,
+        receiverLocationId: formData.receiverLocationId,
+        senderCustodianId: formData.senderCustodianId,
+        receiverCustodianId: formData.isReturnToStore ? null : formData.receiverCustodianId,
+        isReturnToStore: Boolean(formData.isReturnToStore),
+        gtDate: formData.gtDate,
+        createdBy: userId,
+        materialDtlList: (formData.materialDtlList || []).map(item => ({
+          ...item,
+          receiverLocatorId: item.receiverLocatorId,
+        })),
+      };
+      const {data} = await axios.post("/api/process-controller/createGt", payload)
+      setFormData(prev => ({...prev, gtId: data?.responseData?.processNo}));
       setModalOpen(true);
       // message.success("Goods Transfer created successfully.");
     } catch(error) {
@@ -76,6 +119,10 @@ const Form17 = () => {
     label: item.locationName,
     value: item.locationCode,
   }));
+   const locationMasterObj = locationMaster?.reduce((acc, item) => {
+    acc[item.locationCode] = item.locationName;
+    return acc;
+  }, {});
     const handleGtSearch = async (gtId) => {
     if (!gtId) {
       message.error("Please enter a Goods Transfer ID.");
@@ -116,12 +163,19 @@ const Form17 = () => {
           onSearch: (value) => handleGtSearch(value),
           span: 2,
         },
+        {
+          name: "isReturnToStore",
+          label: "Return to Store (Common Stock)",
+          type: "checkbox",
+          span: 2,
+        },
       ]
     },
     {
       heading: "Transfer Information",
       colCnt: 4,
       fieldList: [
+        
         {
           name: "senderLocationId",
           label: "Sender Field Station",
@@ -139,6 +193,7 @@ const Form17 = () => {
           span: 2,
           disabled: role !== 'Store Person',
         },
+        
         {
           name: "receiverLocationId",
           label: "Receiver Field Station",
@@ -154,13 +209,34 @@ const Form17 = () => {
           options: indentList,
           required: true,
           span: 2,
+           shouldShow: (formData) => !formData?.isReturnToStore,
         },
+        {
+          name: "storeReceiverDisplay",
+          label: "Receiver Custodian",
+          type: "custom",
+          span: 2,
+          shouldShow: (formData) => !!formData?.isReturnToStore,
+          render: () => (
+            <Form.Item label="Receiver Custodian">
+              <Input
+                value={
+                  formData.receiverCustodianName ||
+                  `Store (${locationMasterObj?.[formData.receiverLocationId] || formData.receiverLocationId || "Common Stock"})`
+                }
+                disabled
+                className="font-medium text-blue-700 bg-blue-50"
+              />
+            </Form.Item>
+          ),
+        },
+        
         {
           name: "gtDate",
           label: "Date",
           type: "date",
           required: true,
-          span: 1,
+          span: 2,
         },
       ],
     },
@@ -303,11 +379,19 @@ const Form17 = () => {
 
   const handleChange = (fieldName, value) => {
     if (typeof fieldName === "string") {
-      setFormData((prev) => ({ ...prev, [fieldName]: value }));
+      // setFormData((prev) => ({ ...prev, [fieldName]: value }));
+       setFormData((prev) => {
+        const next = { ...prev, [fieldName]: value };
+        if (fieldName === "isReturnToStore" && value) {
+          next.receiverCustodianId = null;
+          form.setFieldValue("receiverCustodianId", null);
+        }
+        return next;
+      });
     } else {
       setFormData((prev) => {
-        const prevMaterialDtlList = prev.materialDtlList;
-        prevMaterialDtlList[fieldName[1]][fieldName[2]] = value;
+        // const prevMaterialDtlList = prev.materialDtlList;
+        // prevMaterialDtlList[fieldName[1]][fieldName[2]] = value;
 
         // Calculate total amount when receivedQuantity changes
         // if (fieldName[2] === 'receivedQuantity') {
@@ -315,6 +399,13 @@ const Form17 = () => {
         //   const quantity = parseFloat(value || 0);
         //   prevMaterialDtlList[fieldName[1]].totalAmount = (unitPrice * quantity).toFixed(2);
         // }
+          const prevMaterialDtlList = [...(prev.materialDtlList || [])];
+        if (prevMaterialDtlList[fieldName[1]]) {
+          prevMaterialDtlList[fieldName[1]] = {
+            ...prevMaterialDtlList[fieldName[1]],
+            [fieldName[2]]: value,
+          };
+        }
 
         // let totQuant = 0
         // prevMaterialDtlList.forEach(mat => {
@@ -407,16 +498,20 @@ const populateData = async () => {
 */
 
   useEffect(() => {
-    if (formData.receiverLocationId) {
+    if (formData.receiverLocationId && locatorMaster?.length) {
       setLdd(
-        locatorMaster.filter(
-          (item) => item.locationId === formData.receiverLocationId
+         (locatorMaster || []).filter(
+          (item) =>
+            String(item.locationId || '').trim().toUpperCase() === String(formData.receiverLocationId || '').trim().toUpperCase() ||
+            String(item.locationCode || '').trim().toUpperCase() === String(formData.receiverLocationId || '').trim().toUpperCase()
+        // locatorMaster.filter(
+        //   (item) => item.locationId === formData.receiverLocationId
         )
       );
     } else {
       setLdd([]);
     }
-  }, [formData.receiverLocationId]);
+  }, [formData.receiverLocationIdd, locatorMaster]);
 
   console.log("LDD: ", formData.senderCustodianId);
 
@@ -571,7 +666,7 @@ console.log("Sender Custodian:", formData.senderCustodianId);
       {filteredAsset.length > 0 && (
         <ItemGtSearch itemsArray={filteredAsset} setFormData={setFormData} />
       )}
-      <DKG_CustomForm form={form} formData={formData} onFinish={onFinish}>
+      <DKG_CustomForm customForm={form} form={form} formData={formData} onFinish={onFinish}>
         {renderFormFields(
           transferDtls,
           handleChange,

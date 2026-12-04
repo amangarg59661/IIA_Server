@@ -13,6 +13,9 @@ import com.astro.dto.workflow.ProcurementDtos.WorkOrderDto.woWithTenderAndIndent
 import com.astro.dto.workflow.ProcurementDtos.pendingRecordsDto;
 import com.astro.dto.workflow.ProcurementDtos.purchaseOrder.poWithTenderAndIndentResponseDTO;
 import com.astro.entity.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
 import com.astro.entity.ProcurementModule.*;
 import com.astro.exception.BusinessException;
 import com.astro.exception.ErrorDetails;
@@ -360,7 +363,7 @@ private CycleCountService cycleCountService;
                 System.out.println("BRANCH-BASED WORKFLOW - Branch ID: " + workflowTransition.getBranchId()
                         + ", Next: " + workflowTransition.getNextRole());
             }
-
+addSupersedeRemark(workflowTransition, requestId);
             workflowTransitionRepository.save(workflowTransition);
             workflowTransitionDto = mapWorkflowTransitionDto(workflowTransition);
 
@@ -392,7 +395,16 @@ private CycleCountService cycleCountService;
         }
         return workflowTransitionDto;
     }
-
+private void addSupersedeRemark(WorkflowTransition transition, String requestId) {
+        if (!requestId.matches("^(IND|T|PO|SO)\\d+D?/\\d+$")) {
+            return;
+        }
+        int slash = requestId.indexOf('/');
+        String baseId = requestId.substring(0, slash);
+        int version = Integer.parseInt(requestId.substring(slash + 1));
+        String previousId = version <= 2 ? baseId : baseId + "/" + (version - 1);
+        transition.setRemarks("New version " + requestId + " supersedes " + previousId);
+    }
     /**
      * Checks if the given role name represents a Reporting Officer approver
      * type.
@@ -3769,11 +3781,20 @@ public List<ApprovedIndentsDto> getApprovedIndents() {
         return workflow;
     }
 
-    @Override
-    public List<pendingRecordsDto> getPendingRecordsForRole(String roleName) {
-        return workflowTransitionRepository.findPendingByNextRole(roleName);
-    }
+    // @Override
+    // // public List<pendingRecordsDto> getPendingRecordsForRole(String roleName) {
+    // public Page<pendingRecordsDto> getPendingRecordsForRole(String roleName, Pageable pageable, int size) {
+    //     return workflowTransitionRepository.findPendingByNextRole(roleName, pageable);
+    // }
+@Override
+public Page<pendingRecordsDto> getPendingRecordsForRole(
+        String role, int page, int size) {
 
+    Pageable pageable = PageRequest.of(page, size);
+
+    return workflowTransitionRepository
+            .findPendingByNextRole(role, pageable);
+}
     private boolean isNumeric(String str) {
         if (str == null || str.isEmpty()) return false;
         try { Integer.parseInt(str); return true; } catch (NumberFormatException e) { return false; }

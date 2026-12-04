@@ -10,7 +10,7 @@ import axios from "axios";
 import { useSelector } from "react-redux";
 import CustomModal from "../../../components/CustomModal";
 import { useLOVValues } from "../../../hooks/useLOVValues";
-
+import WorkflowProgress from "../../../components/WorkflowProgress";
 const Invoice = () => {
 const printRef = useRef();
   const handlePrint = useReactToPrint({
@@ -889,6 +889,32 @@ const onFinish = async () => {
     }
   }, []);
   console.log(grnIds);
+   const currentInvoiceFields = invoiceFields(formData, poOptions, grnIds, setSelectedPoId, soOptions);
+  const finalInvoiceFields = [...currentInvoiceFields];
+  finalInvoiceFields.splice(1, 0, {
+    heading: "Status & Workflow",
+    colCnt: 4,
+    fieldList: [
+        {
+            name: "workflowProgress",
+            label: "",
+            type: "custom",
+            span: 4,
+            shouldShow: (data) => data.processId && data.currentStatus !== 'DRAFT',
+            render: () => (
+                <WorkflowProgress 
+                    workflowId={10} // Payment Voucher Workflow ID
+                    requestId={formData.processId} 
+                    currentStatus={formData.currentStatus}
+                    isFullyApproved={formData.isFullyApproved}
+                    pendingWith={formData.pendingWith}
+                    createdDate={formData.createdDate}
+                    creatorRole="Payment Voucher Creator"
+                />
+            )
+        }
+    ]
+  });
   return (
     <Card className="a4-container" ref={printRef}>
       <Heading title="Invoice" />
