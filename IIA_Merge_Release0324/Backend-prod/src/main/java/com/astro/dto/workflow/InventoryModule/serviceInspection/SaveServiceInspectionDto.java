@@ -14,6 +14,11 @@ public class SaveServiceInspectionDto {
     private String remarks;
     private String supportingDocBase64;  // completion certificate / photos
     private String createdBy;            // passed through to workflowService.initiateWorkflow
-
+    private Boolean isEditable;
+    private Boolean isFullyApproved;
+    private Integer approvalLevel;
+    private Integer totalApprovalLevels;
+    private String pendingWith;
+    private String approverRemarks;
     private List<ServiceInspectionMaterialLineDto> materials;
 }

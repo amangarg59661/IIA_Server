@@ -91,6 +91,7 @@ const QueueModal = ({
               selectedRecord?.requestId || "N/A"
             }`}
           </span>
+          {[1, 2, 3, 4, 5, 7].includes(workflowId) && (
           <Button
   type="link"
   icon={<HistoryOutlined />}
@@ -98,7 +99,8 @@ const QueueModal = ({
   loading={versionHistoryLoading}
 >
   View Version History
-</Button>
+</Button>)}
+{[1, 2, 3, 4, 5, 7].includes(workflowId) && (
 <Button
             type="link"
             icon={<FilePdfOutlined />}
@@ -107,7 +109,7 @@ const QueueModal = ({
             disabled={!detailsData}
           >
             Print
-          </Button>
+          </Button>)}
           <Button
             type="link"
             icon={<HistoryOutlined />}
@@ -1664,7 +1666,91 @@ const QueueModal = ({
     </div>
   </div>
 )}
+{workflowId === 11 && (
+  <div>
+    <div className="detail-section">
+      <Typography.Title level={5} className="section-title">
+        <ToolOutlined /> Service Inspection Details
+      </Typography.Title>
+      <Row gutter={24}>
+        <Col span={12}>
+          <div className="detail-item">
+            <strong>Inspection ID:</strong> {detailsData.inspectionProcessId || "N/A"}
+          </div>
+          <div className="detail-item">
+            <strong>SO ID:</strong> {detailsData.soId || "N/A"}
+          </div>
+          <div className="detail-item">
+            <strong>Vendor Name:</strong> {detailsData.vendorName || "N/A"}
+          </div>
+          <div className="detail-item">
+            <strong>Project Name:</strong> {detailsData.projectName || "N/A"}
+          </div>
+          <div className="detail-item">
+            <strong>Remarks:</strong> {detailsData.remarks || "N/A"}
+          </div>
+        </Col>
+        <Col span={12}>
+          <div className="detail-item">
+            <strong>Status:</strong>{" "}
+            <Tag color={detailsData.isFullyApproved ? "green" : "orange"}>
+              {detailsData.currentStatus?.replace(/_/g, " ") || "N/A"}
+            </Tag>
+          </div>
+          <div className="detail-item">
+            <strong>Inspected By:</strong> {detailsData.inspectedBy || "N/A"}
+          </div>
+          <div className="detail-item">
+            <strong>Inspection Date:</strong>{" "}
+            {detailsData.inspectionDate
+              ? new Date(detailsData.inspectionDate).toLocaleDateString("en-IN")
+              : "N/A"}
+          </div>
+          <div className="detail-item">
+            <strong>Pending With:</strong> {detailsData.pendingWith || "N/A"}
+          </div>
+          <div className="detail-item">
+            <strong>Approval Level:</strong>{" "}
+            {detailsData.approvalLevel ?? 0} of {detailsData.totalApprovalLevels ?? 0}
+          </div>
+          {detailsData.approverRemarks && (
+            <div className="detail-item">
+              <strong>Approver Remarks:</strong> {detailsData.approverRemarks}
+            </div>
+          )}
+        </Col>
+      </Row>
+    </div>
 
+    <div className="detail-section">
+      <Typography.Title level={5} className="section-title">
+        <BarsOutlined /> Job Details
+      </Typography.Title>
+      <Table
+        dataSource={(detailsData.materials || []).map((m, i) => ({ ...m, key: i }))}
+        pagination={false}
+        bordered
+        scroll={{ x: true }}
+        columns={[
+          { title: "Job Code", dataIndex: "jobCode", width: 120 },
+          { title: "Job Description", dataIndex: "jobDescription" },
+          { title: "Ordered Qty", dataIndex: "orderedQty", align: "right" },
+          { title: "Accepted Qty", dataIndex: "acceptedQty", align: "right" },
+          { title: "Rejected Qty", dataIndex: "rejectedQty", align: "right" },
+          {
+            title: "Rate",
+            dataIndex: "rate",
+            align: "right",
+            render: (v) => (v != null ? `₹${Number(v).toFixed(2)}` : "-"),
+          },
+          { title: "GST", dataIndex: "gst", align: "right", render: (v) => (v != null ? `${v}%` : "-") },
+          { title: "Duties", dataIndex: "duties", align: "right", render: (v) => (v != null ? `${v}%` : "-") },
+          { title: "Remarks", dataIndex: "remarks", render: (v) => v || "-" },
+        ]}
+      />
+    </div>
+  </div>
+)}
 
           {parseInt(selectedRecord?.workflowId, 10) === 5 && (
             <div>

@@ -137,7 +137,10 @@ const handleSearchRejectedGI = async (issueNoteId) => {
             senderLocationIdDesc: locationMasterObj[gtData?.senderLocationId],
             receiverLocationIdDesc: locationMasterObj[gtData?.receiverLocationId],
             senderCustodianIdDesc: umObj[gtData?.senderCustodianId],
-            receiverCustodianIdDesc: umObj[gtData?.receiverCustodianId],
+            // receiverCustodianIdDesc: umObj[gtData?.receiverCustodianId],
+            receiverCustodianIdDesc: gtData?.isReturnToStore
+              ? (gtData?.receiverCustodianName || `Store (${locationMasterObj[gtData?.receiverLocationId] || gtData?.receiverLocationId || ""})`)
+              : umObj[gtData?.receiverCustodianId],
             gtDate: gtData?.gtDate,
             materialDtlList: gtData?.materialDtlList?.map(item => ({...item, receiverLocatorIdDesc: locatorMasterObj[item.receiverLocatorId], senderLocatorIdDesc: locatorMasterObj[item.senderLocatorId]}))
           }

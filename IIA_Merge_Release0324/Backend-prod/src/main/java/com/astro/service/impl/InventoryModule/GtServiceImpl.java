@@ -25,7 +25,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.catalina.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
+import com.astro.repository.InventoryModule.StoreReturnedAssetRepository;
 import com.astro.constant.AppConstant;
 import com.astro.dto.workflow.InventoryModule.GoodsTransfer.GtDtl;
 import com.astro.dto.workflow.InventoryModule.GoodsTransfer.GtMasterDto;
@@ -48,7 +48,8 @@ public class GtServiceImpl implements GtService {
 
     @Autowired
     private GtDtlRepository gtdr;
-
+    @Autowired
+    private StoreReturnedAssetRepository storeReturnedAssetRepository;
     @Autowired
     private OhqMasterConsumableRepository omcr;
 
@@ -72,7 +73,14 @@ public class GtServiceImpl implements GtService {
         GtMasterEntity gtMasterEntity = new GtMasterEntity();
         gtMasterEntity.setSenderLocationId(gtMasterDto.getSenderLocationId());
         gtMasterEntity.setReceiverLocationId(gtMasterDto.getReceiverLocationId());
-        gtMasterEntity.setReceiverCustodianId(gtMasterDto.getReceiverCustodianId());
+        // gtMasterEntity.setReceiverCustodianId(gtMasterDto.getReceiverCustodianId());
+        boolean isStore = Boolean.TRUE.equals(gtMasterDto.getIsReturnToStore());
+        gtMasterEntity.setIsReturnToStore(isStore);
+        if (isStore) {
+            gtMasterEntity.setReceiverCustodianId(null);
+        } else {
+            gtMasterEntity.setReceiverCustodianId(gtMasterDto.getReceiverCustodianId());
+        }
         gtMasterEntity.setSenderCustodianId(gtMasterDto.getSenderCustodianId());
         gtMasterEntity.setGtDate(CommonUtils.convertStringToDateObject(gtMasterDto.getGtDate()));
         gtMasterEntity.setCreatedBy(gtMasterDto.getCreatedBy());
@@ -125,17 +133,30 @@ public class GtServiceImpl implements GtService {
         gtmr.save(gtMasterEntity);
 
         UserMaster um = userMasterRepository.findByUserId(gtMasterEntity.getSenderCustodianId());
-        UserMaster umR = userMasterRepository.findByUserId(gtMasterEntity.getReceiverCustodianId());
-        List<String> recipients = List.of(
-                um.getEmail()
-                // "udaychowdhary743@gmail.com",   //replace mail store preson and store purchase officer
-                // "kudaykiran.9949@gmail.com"
-        );
+        // UserMaster umR = userMasterRepository.findByUserId(gtMasterEntity.getReceiverCustodianId());
+        // List<String> recipients = List.of(
+        //         um.getEmail()
+        //         // "udaychowdhary743@gmail.com",   //replace mail store preson and store purchase officer
+        //         // "kudaykiran.9949@gmail.com"
+        // );
+
+        UserMaster umR = gtMasterEntity.getReceiverCustodianId() != null
+                ? userMasterRepository.findByUserId(gtMasterEntity.getReceiverCustodianId())
+                : null;
+        List<String> recipients = new ArrayList<>();
+        if (um != null && um.getEmail() != null) {
+            recipients.add(um.getEmail());
+        }
         Context context = new Context();
         context.setVariable("gtId", gtId);
         context.setVariable("status", gtMasterEntity.getStatus());
-        context.setVariable("senderName", um.getUserName());
-        context.setVariable("receiverName", umR.getUserName());
+        // context.setVariable("senderName", um.getUserName());
+        // context.setVariable("receiverName", umR.getUserName());
+        context.setVariable("senderName", um != null ? um.getUserName() : "Sender");
+        String receiverName = Boolean.TRUE.equals(gtMasterEntity.getIsReturnToStore())
+                ? "Store (" + gtMasterEntity.getReceiverLocationId() + ")"
+                : (umR != null ? umR.getUserName() : "Receiver");
+        context.setVariable("receiverName", receiverName);
         context.setVariable("remarks", "Goods Transfer has been rejected by receiver.");
 
 
@@ -164,12 +185,15 @@ public class GtServiceImpl implements GtService {
         gtmr.save(gtMasterEntity);
 
         UserMaster um = userMasterRepository.findByUserId(gtMasterEntity.getSenderCustodianId());
-        UserMaster umR = userMasterRepository.findByUserId(gtMasterEntity.getReceiverCustodianId());
-//        List<String> recipients = List.of(
-//               um.getEmail(),
-//                "udaychowdhary743@gmail.com",   //replace mail store preson and store purchase officer
-//                "kudaykiran.9949@gmail.com"
-//        );
+//         UserMaster umR = userMasterRepository.findByUserId(gtMasterEntity.getReceiverCustodianId());
+// //        List<String> recipients = List.of(
+// //               um.getEmail(),
+// //                "udaychowdhary743@gmail.com",   //replace mail store preson and store purchase officer
+// //                "kudaykiran.9949@gmail.com"
+// //        );
+ UserMaster umR = gtMasterEntity.getReceiverCustodianId() != null
+                ? userMasterRepository.findByUserId(gtMasterEntity.getReceiverCustodianId())
+                : null;
         List<String> recipients = new ArrayList<>();
 
         if (um != null && um.getEmail() != null) {
@@ -183,8 +207,13 @@ public class GtServiceImpl implements GtService {
         Context context = new Context();
         context.setVariable("gtId", gtId);
         context.setVariable("status", gtMasterEntity.getStatus());
-        context.setVariable("senderName", um.getUserName());
-        context.setVariable("receiverName", umR.getUserName());
+        // context.setVariable("senderName", um.getUserName());
+        // context.setVariable("receiverName", umR.getUserName());
+        context.setVariable("senderName", um != null ? um.getUserName() : "Sender");
+        String receiverName = Boolean.TRUE.equals(gtMasterEntity.getIsReturnToStore())
+                ? "Store (" + gtMasterEntity.getReceiverLocationId() + ")"
+                : (umR != null ? umR.getUserName() : "Receiver");
+        context.setVariable("receiverName", receiverName);
         context.setVariable("remarks", "Goods Transfer has been approved by receiver.");
 
         String subject = "Goods Transfer Approved - GT No: " + gtId;
@@ -195,44 +224,116 @@ public class GtServiceImpl implements GtService {
     }
 
 
-    @Override
-    @Transactional
-    public void approveGt(String gtId, Integer actionBy) {
-        Long id = Long.valueOf(gtId.split("/")[1]);
-        GtMasterEntity gtMasterEntity = gtmr.findById(id)
-                .orElseThrow(() -> new BusinessException(
-                        new ErrorDetails(
-                                AppConstant.ERROR_CODE_RESOURCE,
-                                AppConstant.ERROR_TYPE_CODE_RESOURCE,
-                                AppConstant.ERROR_TYPE_VALIDATION,
-                                "Goods Transfer not found for the provided process number.")));
-        gtMasterEntity.setStatus("APPROVED");
-         if (actionBy != null) {
+@Override
+@Transactional
+public void approveGt(String gtId, Integer actionBy) {
+
+    Long id = Long.valueOf(gtId.split("/")[1]);
+
+    GtMasterEntity gtMasterEntity = gtmr.findById(id)
+            .orElseThrow(() -> new BusinessException(
+                    new ErrorDetails(
+                            AppConstant.ERROR_CODE_RESOURCE,
+                            AppConstant.ERROR_TYPE_CODE_RESOURCE,
+                            AppConstant.ERROR_TYPE_VALIDATION,
+                            "Goods Transfer not found for the provided process number."
+                    )));
+
+    gtMasterEntity.setStatus("APPROVED");
+
+    if (actionBy != null) {
         gtMasterEntity.setUpdatedBy(String.valueOf(actionBy));
         gtMasterEntity.setUpdateDate(LocalDateTime.now());
-         }
-
-        List<GtDtlEntity> gtDtlEntityList = gtdr.findByGtId(id);
-
-        // if(gtMasterEntity.getSenderLocationId().equalsIgnoreCase(gtMasterEntity.getReceiverLocationId())){
-            System.out.println("CAME INNNN");
-            for (GtDtlEntity gtDtlEntity : gtDtlEntityList) {
-                if (Objects.isNull(gtDtlEntity.getAssetId())) {
-                    addToConsumableOhq(gtDtlEntity, gtMasterEntity.getReceiverCustodianId());
-                    reduceFromConsumable(gtDtlEntity, gtMasterEntity);
-                } else {
-                    addToCapitalOhq(gtDtlEntity, gtMasterEntity.getReceiverCustodianId());
-                    reduceFromCapital(gtDtlEntity, gtMasterEntity);
-                }
-                
-            }
-            
-        // }
-        gtmr.save(gtMasterEntity);
     }
+
+    List<GtDtlEntity> gtDtlEntityList = gtdr.findByGtId(id);
+
+    boolean isStore = Boolean.TRUE.equals(gtMasterEntity.getIsReturnToStore());
+
+    String targetCustodianId = isStore
+            ? "STORE"
+            : (gtMasterEntity.getReceiverCustodianId() != null
+                ? gtMasterEntity.getReceiverCustodianId().toString()
+                : "STORE");
+
+    for (GtDtlEntity gtDtlEntity : gtDtlEntityList) {
+
+        if (Objects.isNull(gtDtlEntity.getAssetId())) {
+
+            addToConsumableOhq(gtDtlEntity, targetCustodianId);
+            reduceFromConsumable(gtDtlEntity, gtMasterEntity);
+
+        } else {
+
+            addToCapitalOhq(gtDtlEntity, targetCustodianId);
+
+            reduceFromCapital(
+                    gtDtlEntity,
+                    gtMasterEntity,
+                    targetCustodianId
+            );
+
+            if (isStore) {
+                saveStoreReturnedAsset(gtMasterEntity, gtDtlEntity, actionBy);
+            }
+        }
+    }
+
+    gtmr.save(gtMasterEntity);
+}
+
+    // @Override
+    // @Transactional
+    // public void approveGt(String gtId, Integer actionBy) {
+    //     Long id = Long.valueOf(gtId.split("/")[1]);
+    //     GtMasterEntity gtMasterEntity = gtmr.findById(id)
+    //             .orElseThrow(() -> new BusinessException(
+    //                     new ErrorDetails(
+    //                             AppConstant.ERROR_CODE_RESOURCE,
+    //                             AppConstant.ERROR_TYPE_CODE_RESOURCE,
+    //                             AppConstant.ERROR_TYPE_VALIDATION,
+    //                             "Goods Transfer not found for the provided process number.")));
+    //     gtMasterEntity.setStatus("APPROVED");
+    //      if (actionBy != null) {
+    //     gtMasterEntity.setUpdatedBy(String.valueOf(actionBy));
+    //     gtMasterEntity.setUpdateDate(LocalDateTime.now());
+    //      }
+
+    //     List<GtDtlEntity> gtDtlEntityList = gtdr.findByGtId(id);
+
+    //     // if(gtMasterEntity.getSenderLocationId().equalsIgnoreCase(gtMasterEntity.getReceiverLocationId())){
+    //         // System.out.println("CAME INNNN");
+    //         // for (GtDtlEntity gtDtlEntity : gtDtlEntityList) {
+    //         //     if (Objects.isNull(gtDtlEntity.getAssetId())) {
+    //         //         addToConsumableOhq(gtDtlEntity, gtMasterEntity.getReceiverCustodianId());
+    //         //         reduceFromConsumable(gtDtlEntity, gtMasterEntity);
+    //         //     } else {
+    //         //         addToCapitalOhq(gtDtlEntity, gtMasterEntity.getReceiverCustodianId());
+    //         //         reduceFromCapital(gtDtlEntity, gtMasterEntity);
+    //         boolean isStore = Boolean.TRUE.equals(gtMasterEntity.getIsReturnToStore());
+    //     String targetCustodianId = isStore ? "STORE" : (gtMasterEntity.getReceiverCustodianId() != null ? gtMasterEntity.getReceiverCustodianId().toString() : "STORE");
+
+    //     System.out.println("CAME INNNN");
+    //     for (GtDtlEntity gtDtlEntity : gtDtlEntityList) {
+    //         if (Objects.isNull(gtDtlEntity.getAssetId())) {
+    //             addToConsumableOhq(gtDtlEntity, targetCustodianId);
+    //             reduceFromConsumable(gtDtlEntity, gtMasterEntity);
+    //         } else {
+    //             addToCapitalOhq(gtDtlEntity, targetCustodianId);
+    //             reduceFromCapital(gtDtlEntity, gtMasterEntity, targetCustodianId);
+    //             if (isStore) {
+    //                 saveStoreReturnedAsset(gtMasterEntity, gtDtlEntity, actionBy);
+    //             }
+                
+    //         }
+            
+    //     // }
+    //     gtmr.save(gtMasterEntity);
+    // }
+
     @Override
     @Transactional
-    public void approveGtFromOgp(String gtId) {
+    public void approveGtFromOgp (String gtId) {
         System.out.println("CALLED GT FROM OGP");
         Long id = Long.valueOf(gtId.split("/")[1]);
         GtMasterEntity gtMasterEntity = gtmr.findById(id)
@@ -246,16 +347,45 @@ public class GtServiceImpl implements GtService {
 
         List<GtDtlEntity> gtDtlEntityList = gtdr.findByGtId(id);
 
-            for (GtDtlEntity gtDtlEntity : gtDtlEntityList) {
-                if (Objects.isNull(gtDtlEntity.getAssetId())) {
-                    addToConsumableOhq(gtDtlEntity, gtMasterEntity.getReceiverCustodianId());
-                    reduceFromConsumable(gtDtlEntity, gtMasterEntity);
-                } else {
-                    addToCapitalOhq(gtDtlEntity, gtMasterEntity.getReceiverCustodianId());
-                    reduceFromCapital(gtDtlEntity, gtMasterEntity);
-                }
+            // for (GtDtlEntity gtDtlEntity : gtDtlEntityList) {
+            //     if (Objects.isNull(gtDtlEntity.getAssetId())) {
+            //         addToConsumableOhq(gtDtlEntity, gtMasterEntity.getReceiverCustodianId());
+            //         reduceFromConsumable(gtDtlEntity, gtMasterEntity);
+            //     } else {
+            //         addToCapitalOhq(gtDtlEntity, gtMasterEntity.getReceiverCustodianId());
+            //         reduceFromCapital(gtDtlEntity, gtMasterEntity);
+            boolean isStore = Boolean.TRUE.equals(gtMasterEntity.getIsReturnToStore());
+        String targetCustodianId = isStore ? "STORE" : (gtMasterEntity.getReceiverCustodianId() != null ? gtMasterEntity.getReceiverCustodianId().toString() : "STORE");
+
+    //     for (GtDtlEntity gtDtlEntity : gtDtlEntityList) {
+    //         if (Objects.isNull(gtDtlEntity.getAssetId())) {
+    //             addToConsumableOhq(gtDtlEntity, targetCustodianId);
+    //             reduceFromConsumable(gtDtlEntity, gtMasterEntity);
+    //         } else {
+    //             addToCapitalOhq(gtDtlEntity, targetCustodianId);
+    //             reduceFromCapital(gtDtlEntity, gtMasterEntity, targetCustodianId);
+    //             if (isStore) {
+    //                 saveStoreReturnedAsset(gtMasterEntity, gtDtlEntity, null);
+    //             }
+    //             }
                 
+    //         }
+    //     gtmr.save(gtMasterEntity);
+    // }
+    for (GtDtlEntity gtDtlEntity : gtDtlEntityList) {
+            if (Objects.isNull(gtDtlEntity.getAssetId())) {
+                addToConsumableOhq(gtDtlEntity, targetCustodianId);
+                reduceFromConsumable(gtDtlEntity, gtMasterEntity);
+            } else {
+                addToCapitalOhq(gtDtlEntity, targetCustodianId);
+                reduceFromCapital(gtDtlEntity, gtMasterEntity, targetCustodianId);
+
+                if (isStore) {
+                    saveStoreReturnedAsset(gtMasterEntity, gtDtlEntity, null);
+                }
             }
+        }
+
         gtmr.save(gtMasterEntity);
     }
 
@@ -337,7 +467,7 @@ public class GtServiceImpl implements GtService {
   }
   */
 
-    private void reduceFromCapital(GtDtlEntity gtDtlEntity, GtMasterEntity gtMasterEntity) {
+    private void reduceFromCapital(GtDtlEntity gtDtlEntity, GtMasterEntity gtMasterEntity,  String targetCustodianId) {
         Optional<OhqMasterEntity> existingOhq = ohqmr.findByAssetIdAndLocatorIdAndCustodianId(
                 gtDtlEntity.getAssetId(),
                 gtDtlEntity.getSenderLocatorId(),
@@ -360,8 +490,13 @@ public class GtServiceImpl implements GtService {
                                 gtDtlEntity.getSenderLocatorId());
 
                 if (serial != null) {
-                    serial.setCustodianId(gtMasterEntity.getReceiverCustodianId().toString());
-                    serial.setLocatorId(gtDtlEntity.getReceiverLocatorId());
+                    // serial.setCustodianId(gtMasterEntity.getReceiverCustodianId().toString());
+                    // serial.setLocatorId(gtDtlEntity.getReceiverLocatorId());
+                    serial.setCustodianId(targetCustodianId);
+                    Integer newLocatorId = gtDtlEntity.getReceiverLocatorId() != null
+                            ? gtDtlEntity.getReceiverLocatorId()
+                            : gtDtlEntity.getSenderLocatorId();
+                    serial.setLocatorId(newLocatorId);
                     assetSerialEntityRepository.save(serial);
                 }
             }
@@ -369,11 +504,17 @@ public class GtServiceImpl implements GtService {
     }
 
 
-    private void addToCapitalOhq(GtDtlEntity gtDtlEntity, Integer custodianId) {
+    // private void addToCapitalOhq(GtDtlEntity gtDtlEntity, Integer custodianId) {
+         private void addToCapitalOhq(GtDtlEntity gtDtlEntity, String custodianId) {
+        Integer locatorId = gtDtlEntity.getReceiverLocatorId() != null
+                ? gtDtlEntity.getReceiverLocatorId()
+                : gtDtlEntity.getSenderLocatorId();
         Optional<OhqMasterEntity> existingOhq = ohqmr.findByAssetIdAndLocatorIdAndCustodianId(
                 gtDtlEntity.getAssetId(),
-                gtDtlEntity.getReceiverLocatorId(),
-                custodianId.toString());
+                // gtDtlEntity.getReceiverLocatorId(),
+                // custodianId.toString());
+                locatorId,
+                custodianId);
 
         OhqMasterEntity ohq;
         if (existingOhq.isPresent()) {
@@ -386,7 +527,8 @@ public class GtServiceImpl implements GtService {
             ohq.setCustodianId(custodianId.toString());
             ohq.setAssetId(gtDtlEntity.getAssetId());
             ohq.setAssetCode(gtDtlEntity.getAssetCode());
-            ohq.setLocatorId(gtDtlEntity.getReceiverLocatorId());
+            // ohq.setLocatorId(gtDtlEntity.getReceiverLocatorId());
+             ohq.setLocatorId(locatorId);
             ohq.setQuantity(gtDtlEntity.getQuantity());
             ohq.setBookValue(gtDtlEntity.getBookValue());
             ohq.setDepriciationRate(gtDtlEntity.getDepriciationRate());
@@ -396,9 +538,14 @@ public class GtServiceImpl implements GtService {
     }
 
 
-    private void addToConsumableOhq(GtDtlEntity gtDtlEntity, Integer custodianId) {
+    // private void addToConsumableOhq(GtDtlEntity gtDtlEntity, Integer custodianId) {
+        private void addToConsumableOhq(GtDtlEntity gtDtlEntity, String custodianId) {
+        Integer locatorId = gtDtlEntity.getReceiverLocatorId() != null
+                ? gtDtlEntity.getReceiverLocatorId()
+                : gtDtlEntity.getSenderLocatorId();
         Optional<OhqMasterConsumableEntity> existingOhq = omcr.findByMaterialCodeAndLocatorIdAndCustodianId(
-                gtDtlEntity.getMaterialCode(), gtDtlEntity.getReceiverLocatorId(), custodianId.toString());
+            gtDtlEntity.getMaterialCode(), locatorId, custodianId);
+                // gtDtlEntity.getMaterialCode(), gtDtlEntity.getReceiverLocatorId(), custodianId.toString());
         OhqMasterConsumableEntity ohq;
         if (existingOhq.isPresent()) {
             ohq = existingOhq.get();
@@ -409,7 +556,8 @@ public class GtServiceImpl implements GtService {
                     ohq = new OhqMasterConsumableEntity();
                     ohq.setCustodianId(custodianId.toString());
                     ohq.setMaterialCode(gtDtlEntity.getMaterialCode());
-                    ohq.setLocatorId(gtDtlEntity.getReceiverLocatorId());
+                    // ohq.setLocatorId(gtDtlEntity.getReceiverLocatorId());
+                    ohq.setLocatorId(locatorId);
                     ohq.setQuantity(gtDtlEntity.getQuantity());
                     ohq.setBookValue(gtDtlEntity.getBookValue());
                     ohq.setDepriciationRate(gtDtlEntity.getDepriciationRate());
@@ -450,8 +598,14 @@ public class GtServiceImpl implements GtService {
         List<GtMasterDto> gtMasterDtoList = new ArrayList<>();
         Set<Integer> userIds = new HashSet<>();
         for (GtMasterEntity entity : gtMasterEntityList) {
-            userIds.add(entity.getSenderCustodianId());
-            userIds.add(entity.getReceiverCustodianId());
+            // userIds.add(entity.getSenderCustodianId());
+            // userIds.add(entity.getReceiverCustodianId());
+            if (entity.getSenderCustodianId() != null) {
+                userIds.add(entity.getSenderCustodianId());
+            }
+            if (entity.getReceiverCustodianId() != null) {
+                userIds.add(entity.getReceiverCustodianId());
+            }
         }
 
         List<UserMaster> users = userMasterRepository.findByUserIdIn(userIds);
@@ -749,5 +903,42 @@ public class GtServiceImpl implements GtService {
         return dto;
     }
 
+private void saveStoreReturnedAsset(GtMasterEntity gtMasterEntity, GtDtlEntity gtDtlEntity, Integer actionBy) {
+        Integer locatorId = gtDtlEntity.getReceiverLocatorId() != null
+                ? gtDtlEntity.getReceiverLocatorId()
+                : gtDtlEntity.getSenderLocatorId();
+        StoreReturnedAssetEntity sra = StoreReturnedAssetEntity.builder()
+                .gtId(gtMasterEntity.getId())
+                .gtDtlId(gtDtlEntity.getId())
+                .assetId(gtDtlEntity.getAssetId())
+                .assetCode(gtDtlEntity.getAssetCode())
+                .assetDesc(gtDtlEntity.getAssetDesc())
+                .serialNo(gtDtlEntity.getSerialNo())
+                .senderCustodianId(gtMasterEntity.getSenderCustodianId())
+                .storeLocationId(gtMasterEntity.getReceiverLocationId())
+                .storeLocatorId(locatorId)
+                .quantity(gtDtlEntity.getQuantity() != null ? gtDtlEntity.getQuantity() : BigDecimal.ONE)
+                .unitPrice(gtDtlEntity.getUnitPrice())
+                .bookValue(gtDtlEntity.getBookValue())
+                .depriciationRate(gtDtlEntity.getDepriciationRate())
+                .status("AVAILABLE")
+                .returnReason(gtDtlEntity.getReasonForTransfer())
+                .createdBy(actionBy != null ? String.valueOf(actionBy) : gtMasterEntity.getCreatedBy())
+                .createdDate(LocalDateTime.now())
+                .build();
+        storeReturnedAssetRepository.save(sra);
+    }
 
+    @Override
+    public List<StoreReturnedAssetEntity> getStoreReturnedAssets(String storeLocationId, String status) {
+        if (storeLocationId != null && !storeLocationId.trim().isEmpty() && status != null && !status.trim().isEmpty()) {
+            return storeReturnedAssetRepository.findByStoreLocationIdAndStatus(storeLocationId, status);
+        } else if (storeLocationId != null && !storeLocationId.trim().isEmpty()) {
+            return storeReturnedAssetRepository.findByStoreLocationId(storeLocationId);
+        } else if (status != null && !status.trim().isEmpty()) {
+            return storeReturnedAssetRepository.findByStatus(status);
+        } else {
+            return storeReturnedAssetRepository.findAll();
+        }
+    }
 }

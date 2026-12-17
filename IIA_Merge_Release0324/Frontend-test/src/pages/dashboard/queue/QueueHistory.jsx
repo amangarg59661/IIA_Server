@@ -15,20 +15,36 @@ const QueueHistory = ({ requestId, open, onCancel }) => {
       render: (text) => <Tag color="processing">{text}</Tag>,
     },
     {
-      title: 'Action',
-      dataIndex: 'action',
-      key: 'action',
-      render: (text) => {
-        if (text === 'Auto-Approved' || text === 'AUTO_APPROVED') {
-          return <Tag color="orange">Auto-Approved</Tag>;
-        }
-        return (
-          <Tag color={text === 'APPROVED' ? 'green' : 'geekblue'}>
-            {text.toLowerCase()}
-          </Tag>
-        );
-      },
-    },
+  title: 'Action',
+  dataIndex: 'action',
+  key: 'action',
+  render: (action, record) => {
+    const text = action || record.status;
+    if (!text) return '--';
+
+    if (text === 'Auto-Approved' || text === 'AUTO_APPROVED') {
+      return <Tag color="orange">Auto-Approved</Tag>;
+    }
+
+    const colors = { APPROVED: 'green', Pending: 'gold', Upcoming: 'default' };
+    return <Tag color={colors[text] || 'geekblue'}>{text}</Tag>;
+  },
+},
+    // {
+    //   title: 'Action',
+    //   dataIndex: 'action',
+    //   key: 'action',
+    //   render: (text) => {
+    //     if (text === 'Auto-Approved' || text === 'AUTO_APPROVED') {
+    //       return <Tag color="orange">Auto-Approved</Tag>;
+    //     }
+    //     return (
+    //       <Tag color={text === 'APPROVED' ? 'green' : 'geekblue'}>
+    //         {text.toLowerCase()}
+    //       </Tag>
+    //     );
+    //   },
+    // },
     {
       title: 'Routed To',
       dataIndex: 'assignedToEmployeeName',
@@ -39,6 +55,7 @@ const QueueHistory = ({ requestId, open, onCancel }) => {
         
         return name ? `${name}${role ? ` (${role})` : ''}` : '--';
       },
+      
     },
     {
       title: 'Remarks',

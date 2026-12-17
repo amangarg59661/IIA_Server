@@ -48,6 +48,7 @@ const STATUS_COLORS = {
   "In Progress": "#1890ff",
   Draft: "#faad14",
   Rejected: "#f5222d",
+   Cancelled: "#8c8c8c",
 };
 
 /*
@@ -298,7 +299,16 @@ const PurchasePersonnelDashboard = () => {
           locale={{ emptyText: "No transactions for this period" }}
         />
       </Card>
-
+<Card size="small" title="Quick Links">
+        <Space wrap size="middle">
+          {quickLinks.map(({ label, icon }) => (
+            // TODO: wire onClick to the app's actual route for each link
+            <Button key={label} icon={icon}>
+              {label}
+            </Button>
+          ))}
+        </Space>
+      </Card>
      
     </div>
   );

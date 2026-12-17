@@ -665,7 +665,7 @@ const Form7b = () => {
                               },
                             ]}
                           >
-                            <Input placeholder="Enter Material Category" />
+                            <Input placeholder="Enter Material Category" disabled />
                           </Form.Item>
                         </Col>
                         <Col span={8}>
@@ -680,7 +680,7 @@ const Form7b = () => {
                               },
                             ]}
                           >
-                            <Input placeholder="Enter Material Subcategory" />
+                            <Input placeholder="Enter Material Subcategory" disabled />
                           </Form.Item>
                         </Col>
                         <Col span={8}>

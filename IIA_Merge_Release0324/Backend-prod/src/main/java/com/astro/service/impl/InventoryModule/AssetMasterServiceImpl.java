@@ -742,6 +742,9 @@ private String resolveVendorName(String vendorId) {
 
 private String resolveCustodianName(String custodianId) {
     if (custodianId == null || custodianId.isBlank()) return null;
+     if ("STORE".equalsIgnoreCase(custodianId.trim())) {
+        return "Store Inventory";
+    }
     try {
         return userMasterRepository.findUserNameByUserId(Integer.valueOf(custodianId));
     } catch (NumberFormatException e) {

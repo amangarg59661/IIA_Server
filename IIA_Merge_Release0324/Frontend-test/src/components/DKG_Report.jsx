@@ -103,9 +103,18 @@ const CustomReport = ({ api, columns, title, filterType = "date" ,onFetch, userI
 
   const [textFilter, setTextFilter] = useState('');
   const [dataSource, setDataSource] = useState([]);
+const [pagination, setPagination] = useState({
+    current: 1,
+    pageSize: 10,
+    total: 0,
+    showSizeChanger: true,
+    pageSizeOptions: ['10', '20', '50', '100'],
+  });
+  const populateData = async (pageArg, pageSizeArg) => {
+    const page = typeof pageArg === 'number' ? pageArg : pagination.current;
+    const pageSize = typeof pageSizeArg === 'number' ? pageSizeArg : pagination.pageSize;
 
-
-  const populateData = async () => {
+  // const populateData = async () => {
     if (filterType === "date") {
       if (!filter.startDate || !filter.endDate) {
         message.error("Please enter start date and end date both.");
@@ -135,13 +144,34 @@ const CustomReport = ({ api, columns, title, filterType = "date" ,onFetch, userI
     const params = [];
     if (userId) params.push(`userId=${userId}`);
     if (roleName) params.push(`roleName=${encodeURIComponent(roleName)}`);
+       params.push(`page=${page - 1}`);
+    params.push(`size=${pageSize}`);
     if (params.length > 0) newApi += separator + params.join('&');
 
     console.log("API URL:", newApi); 
       
       const { data } = await apiCall('GET', newApi, token);
-       const fetchedData = data?.responseData || [];
-      setDataSource(data?.responseData);
+      //  const fetchedData = data?.responseData || [];
+      // setDataSource(data?.responseData);
+       const resData = data?.responseData;
+      const isPage = resData && !Array.isArray(resData) && resData.content !== undefined;
+      const fetchedData = isPage ? resData.content : (Array.isArray(resData) ? resData : []);
+      
+      if (isPage) {
+        setPagination({
+          current: resData.number + 1,
+          pageSize: resData.size,
+          total: resData.totalElements,
+          showSizeChanger: true,
+          pageSizeOptions: ['10', '20', '50', '100'],
+        });
+      } else {
+        // Fallback to true to enable Ant Design's default client-side pagination
+        // This is critical for backward compatibility with APIs that return a simple List
+        setPagination(true);
+      }
+      
+      setDataSource(fetchedData);
 
        if (onFetch) {
         if (filterType === "date") {
@@ -158,9 +188,13 @@ const CustomReport = ({ api, columns, title, filterType = "date" ,onFetch, userI
   const handleChange = (fieldName, value) => {
     setFilter((prev) => ({ ...prev, [fieldName]: value }));
   };
+   const handleTableChange = (newPagination) => {
+    populateData(newPagination.current, newPagination.pageSize);
+  };
 useEffect(() => {
   if (filterType === "none") {
-    populateData(); 
+    // populateData(); 
+    populateData(1, pagination.pageSize); 
   }
 }, []);
   return (
@@ -169,7 +203,8 @@ useEffect(() => {
 
       <Form
         form={form}
-        onFinish={populateData}
+        // onFinish={populateData}
+        onFinish={() => populateData(1, pagination.pageSize)}
         className="grid md:grid-cols-4 grid-cols-2 gap-x-2 items-center px-2 pt-0 border !py-4 border-darkBlueHover mb-8"
       >
         {filterType === "date" && (
@@ -221,8 +256,13 @@ useEffect(() => {
           <span>Reset</span>
         </Button>
       </Form>
-
-      <TableComponent dataSource={dataSource} columns={columns} />
+ <TableComponent 
+        dataSource={dataSource} 
+        columns={columns} 
+        pagination={pagination}
+        onChange={typeof pagination === 'object' ? handleTableChange : undefined}
+      />
+      {/* <TableComponent dataSource={dataSource} columns={columns} /> */}
     </div>
   );
 };

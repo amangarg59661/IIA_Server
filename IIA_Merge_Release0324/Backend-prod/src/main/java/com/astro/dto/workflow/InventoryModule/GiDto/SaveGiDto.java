@@ -16,6 +16,7 @@ public class SaveGiDto {
     private String spoRejectionReason;
 private Integer spoRejectionCount;
     private String installationDate;
+    private String resubmitRemarks;
     private String commissioningDate;
     private List<GiMaterialDtlDto> materialDtlList;
     private String locationId;

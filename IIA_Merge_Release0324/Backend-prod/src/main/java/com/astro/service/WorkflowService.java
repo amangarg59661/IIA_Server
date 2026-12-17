@@ -3,7 +3,7 @@ package com.astro.service;
 import com.astro.dto.workflow.*;
 import com.astro.dto.workflow.ProcurementDtos.pendingRecordsDto;
 import com.astro.entity.WorkflowTransition; // added by abhinav for auto approval
-
+import org.springframework.data.domain.Page;
 import java.util.List;
 
 public interface WorkflowService {
@@ -18,7 +18,7 @@ public interface WorkflowService {
     // public List<ApprovedIndentsDto> getAllApprovedIndentsForTender(Integer userId);
 
     public List<WorkflowTransitionDto> workflowTransitionHistory(String requestId);
-
+//   public List<WorkflowProgressDto> workflowProgress(Integer workflowId, String requestId);
     public List<WorkflowTransitionDto> allWorkflowTransition(String roleName);
 
     public List<WorkflowTransitionDto> allPendingWorkflowTransition(String roleName);
@@ -26,7 +26,7 @@ public interface WorkflowService {
     public List<WorkflowTransitionDto> allPendingWorkflowTransition(String roleName, Integer userId);
 
     public List<CompletedIndentsQueueResponse> allCompletedWorkflowTransition(String roleName);
-
+List<WorkflowTransitionDto> getFutureApprovers(String requestId);
     public List<String> allPreviousRoleWorkflowTransition(Integer workflowId, String requestId);
 
     public TransitionDto nextTransition(Integer workflowId, String workflowName, String currentRole, String requestId);
@@ -68,7 +68,8 @@ public interface WorkflowService {
 
     public List<QueueResponse> allCancelledIndents();
 
-    public List<pendingRecordsDto> getPendingRecordsForRole(String roleName);
+    // public List<pendingRecordsDto> getPendingRecordsForRole(String roleName);
+    public Page<pendingRecordsDto> getPendingRecordsForRole(String roleName, int page, int size);
 
     public WorkflowTransitionDto performAutoApproval(WorkflowTransition pendingTransition, Integer autoApproveHours);
 

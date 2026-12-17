@@ -378,7 +378,11 @@ useEffect(() => {
           roleName: roleName
         }
       })
-      .then((res) => setPendingCount(res.data.responseData.length))
+       .then((res) => {
+        const responseData = res.data.responseData;
+        setPendingCount(responseData?.totalElements !== undefined ? responseData.totalElements : (responseData?.length || 0));
+      })
+      // .then((res) => setPendingCount(res.data.responseData.length))
       .catch((err) => console.error(err));
   }
 }, [roleName, userId]);

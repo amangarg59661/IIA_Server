@@ -13,6 +13,9 @@ import com.astro.dto.workflow.ProcurementDtos.WorkOrderDto.woWithTenderAndIndent
 import com.astro.dto.workflow.ProcurementDtos.pendingRecordsDto;
 import com.astro.dto.workflow.ProcurementDtos.purchaseOrder.poWithTenderAndIndentResponseDTO;
 import com.astro.entity.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
 import com.astro.entity.ProcurementModule.*;
 import com.astro.exception.BusinessException;
 import com.astro.exception.ErrorDetails;
@@ -360,7 +363,7 @@ private CycleCountService cycleCountService;
                 System.out.println("BRANCH-BASED WORKFLOW - Branch ID: " + workflowTransition.getBranchId()
                         + ", Next: " + workflowTransition.getNextRole());
             }
-
+addSupersedeRemark(workflowTransition, requestId);
             workflowTransitionRepository.save(workflowTransition);
             workflowTransitionDto = mapWorkflowTransitionDto(workflowTransition);
 
@@ -392,7 +395,16 @@ private CycleCountService cycleCountService;
         }
         return workflowTransitionDto;
     }
-
+private void addSupersedeRemark(WorkflowTransition transition, String requestId) {
+        if (!requestId.matches("^(IND|T|PO|SO)\\d+D?/\\d+$")) {
+            return;
+        }
+        int slash = requestId.indexOf('/');
+        String baseId = requestId.substring(0, slash);
+        int version = Integer.parseInt(requestId.substring(slash + 1));
+        String previousId = version <= 2 ? baseId : baseId + "/" + (version - 1);
+        transition.setRemarks("New version " + requestId + " supersedes " + previousId);
+    }
     /**
      * Checks if the given role name represents a Reporting Officer approver
      * type.
@@ -858,23 +870,182 @@ private CycleCountService cycleCountService;
     //                 AppConstant.ERROR_TYPE_VALIDATION, "Workflow with same request id and created by already exists."));
     //     }
     // }
-    @Override
-    public List<WorkflowTransitionDto> workflowTransitionHistory(String requestId) {
+    // @Override
+    // public List<WorkflowTransitionDto> workflowTransitionHistory(String requestId) {
 
-        List<WorkflowTransitionDto> workflowTransitionDtoList = new ArrayList<>();
-        List<WorkflowTransition> workflowTransitionList = null;
-        String baseId = requestId.contains("/") ? requestId.substring(0, requestId.indexOf("/")) : requestId;
-        workflowTransitionList = workflowTransitionRepository.findAllVersionsByRequestId(baseId);
-        // workflowTransitionList = workflowTransitionRepository.findByRequestId(requestId);
-        if (Objects.nonNull(workflowTransitionList) && !workflowTransitionList.isEmpty()) {
-            // workflowTransitionDtoList = workflowTransitionList.stream().sorted(Comparator.comparing(WorkflowTransition::getWorkflowSequence).reversed()).map(e -> {
-            workflowTransitionDtoList = workflowTransitionList.stream().sorted(Comparator.comparing(WorkflowTransition::getWorkflowTransitionId).reversed()).map(e -> {
-                return mapWorkflowTransitionDto(e);
-            }).collect(Collectors.toList());
+    //     List<WorkflowTransitionDto> workflowTransitionDtoList = new ArrayList<>();
+    //     List<WorkflowTransition> workflowTransitionList = null;
+    //     String baseId = requestId.contains("/") ? requestId.substring(0, requestId.indexOf("/")) : requestId;
+    //     workflowTransitionList = workflowTransitionRepository.findAllVersionsByRequestId(baseId);
+    //     // workflowTransitionList = workflowTransitionRepository.findByRequestId(requestId);
+    //     if (Objects.nonNull(workflowTransitionList) && !workflowTransitionList.isEmpty()) {
+    //         // workflowTransitionDtoList = workflowTransitionList.stream().sorted(Comparator.comparing(WorkflowTransition::getWorkflowSequence).reversed()).map(e -> {
+    //         workflowTransitionDtoList = workflowTransitionList.stream().sorted(Comparator.comparing(WorkflowTransition::getWorkflowTransitionId).reversed()).map(e -> {
+    //             return mapWorkflowTransitionDto(e);
+    //         }).collect(Collectors.toList());
+    //     }
+
+    //     return workflowTransitionDtoList;
+    // }
+    @Override
+public List<WorkflowTransitionDto> workflowTransitionHistory(String requestId) {
+
+    String baseId = requestId.contains("/")
+            ? requestId.substring(0, requestId.indexOf("/"))
+            : requestId;
+
+    List<WorkflowTransition> transitions = workflowTransitionRepository.findAllVersionsByRequestId(baseId);
+    if (transitions == null || transitions.isEmpty()) {
+        return new ArrayList<>();
+    }
+
+    List<WorkflowTransition> sorted = transitions.stream()
+            .sorted(Comparator.comparing(WorkflowTransition::getWorkflowTransitionId).reversed())
+            .collect(Collectors.toList());
+
+    List<WorkflowTransitionDto> result = sorted.stream()
+            .map(this::mapWorkflowTransitionDto)
+            .collect(Collectors.toList());
+
+    // History is newest first, so future steps go on top (final approver first)
+    List<WorkflowTransitionDto> future = buildFutureTransitions(sorted.get(0));
+    Collections.reverse(future);
+    result.addAll(0, future);
+
+    return result;
+}
+
+private List<WorkflowTransitionDto> buildFutureTransitions(WorkflowTransition latest) {
+    List<WorkflowTransitionDto> future = new ArrayList<>();
+
+    // Nothing is upcoming for completed, rejected, cancelled or legacy workflows
+    if (!AppConstant.PENDING_TYPE.equalsIgnoreCase(latest.getNextAction())
+            || AppConstant.CANCELED_TYPE.equalsIgnoreCase(latest.getStatus())
+            || latest.getBranchId() == null
+            || latest.getApprovalLevel() == null
+            || latest.getApprovalSequence() == null) {
+        return future;
+    }
+
+    int sequence = latest.getWorkflowSequence() != null ? latest.getWorkflowSequence() : 0;
+
+    // Step 1: the approver it is waiting on now
+    future.add(buildFutureDto(latest, latest.getNextRole(), "Pending", ++sequence));
+
+    // Step 2: walk the rest of the branch
+    ApprovalContext ctx = resolveApprovalContext(latest.getRequestId(), latest.getWorkflowName());
+    Integer level = latest.getApprovalLevel();
+    Integer approvalSeq = latest.getApprovalSequence();
+    Set<Long> visited = new HashSet<>(); // guards against a looping configuration
+
+    while (true) {
+        com.astro.entity.AdminPanel.ApproverMaster next = branchWorkflowService.getNextApproverWithLimitCheck(
+                latest.getBranchId(), level, approvalSeq,
+                ctx.amount, ctx.department, ctx.category, ctx.location);
+
+        if (next == null || !visited.add(next.getApproverId())) {
+            break;
         }
 
-        return workflowTransitionDtoList;
+        future.add(buildFutureDto(latest, next.getRoleName(), "Upcoming", ++sequence));
+        level = next.getApprovalLevel();
+        approvalSeq = next.getApprovalSequence();
     }
+
+    return future;
+}
+@Override
+public List<WorkflowTransitionDto> getFutureApprovers(String requestId) {
+    return workflowTransitionRepository.findByRequestId(requestId).stream()
+            .max(Comparator.comparing(WorkflowTransition::getWorkflowTransitionId))
+            .map(this::buildFutureTransitions)
+            .orElseGet(ArrayList::new);
+}
+private WorkflowTransitionDto buildFutureDto(WorkflowTransition latest, String roleName,
+        String status, int sequence) {
+    WorkflowTransitionDto dto = new WorkflowTransitionDto();
+    dto.setWorkflowTransitionId(latest.getWorkflowTransitionId());
+    dto.setRequestId(latest.getRequestId());
+    dto.setWorkflowId(latest.getWorkflowId());
+    dto.setWorkflowName(latest.getWorkflowName());
+    dto.setCurrentRole(roleName);
+    dto.setStatus(status);
+    dto.setNextAction(AppConstant.PENDING_TYPE);
+    dto.setWorkflowSequence(sequence);
+
+    // Show the actual person for user-specific roles
+    try {
+        Map<String, Object> info = null;
+        if (isReportingOfficerRole(roleName)) {
+            info = resolveReportingOfficer(latest.getCreatedBy());
+        } else if (isProjectHeadRole(roleName)) {
+            info = resolveProjectHead(latest.getRequestId());
+        } else if (isLocationBasedRole(roleName)) {
+            info = resolveLocationBasedApprover(latest.getRequestId(), roleName);
+        } else if (isIndentorRole(roleName)) {
+            info = resolveIndentCreator(latest.getRequestId());
+        }
+        if (info != null) {
+            dto.setAssignedToUserId((Integer) info.get("userId"));
+            dto.setAssignedToEmployeeId((String) info.get("employeeId"));
+            dto.setAssignedToEmployeeName((String) info.get("employeeName"));
+        }
+    } catch (Exception e) {
+        // A missing mapping should not break the history screen
+        System.err.println("Could not resolve approver for " + roleName + ": " + e.getMessage());
+    }
+
+    return dto;
+}
+
+private static class ApprovalContext {
+    BigDecimal amount = BigDecimal.ZERO;
+    String department;
+    String category;
+    String location;
+}
+
+// Same rules as approveBranchBasedTransition
+private ApprovalContext resolveApprovalContext(String requestId, String workflowName) {
+    ApprovalContext ctx = new ApprovalContext();
+    String name = workflowName.toUpperCase();
+
+    if (name.contains("INDENT")) {
+        indentCreationRepository.findById(requestId).ifPresent(indent -> {
+            ctx.amount = indent.getTotalIntentValue();
+            ctx.department = indent.getIndentorDepartment();
+            ctx.category = indent.getMaterialCategoryType();
+            ctx.location = indent.getConsignesLocation();
+        });
+    } else if (name.contains("TENDER")) {
+        tenderRequestRepository.findById(requestId).ifPresent(tender -> {
+            ctx.amount = tender.getTotalTenderValue();
+            ctx.location = tender.getConsignes();
+            ctx.category = tender.getModeOfProcurement();
+
+            List<String> indentIds = indentIdRepository.findTenderWithIndent(requestId);
+            if (indentIds != null && !indentIds.isEmpty()) {
+                IndentCreation indent = indentCreationRepository.findByIndentId(indentIds.get(0));
+                if (indent != null) {
+                    ctx.department = indent.getIndentorDepartment();
+                }
+            }
+        });
+    } else if (name.contains("PO")) {
+        purchaseOrderRepository.findById(requestId).ifPresent(po -> {
+            ctx.amount = po.getTotalValueOfPo();
+            ctx.location = po.getConsignesAddress();
+
+            if (po.getIndentId() != null) {
+                IndentCreation indent = indentCreationRepository.findByIndentId(po.getIndentId());
+                if (indent != null) {
+                    ctx.department = indent.getIndentorDepartment();
+                }
+            }
+        });
+    }
+    return ctx;
+}
 
     @Override
     public List<WorkflowTransitionDto> allWorkflowTransition(String roleName) {
@@ -3395,178 +3566,349 @@ public List<ApprovedIndentsDto> getApprovedIndents() {
         response.setWorkflowId(8); // ← ADD THIS LINE
         return response;
     }
+private QueueResponse mapToQueueResponse(WorkflowTransition wt) {
+        QueueResponse r = new QueueResponse();
 
-    // Mapping function to convert WorkflowTransition to QueueResponse
-    private QueueResponse mapToQueueResponse(WorkflowTransition workflowTransition) {
-        QueueResponse queueResponse = new QueueResponse();
+        r.setWorkflowTransitionId(wt.getWorkflowTransitionId());
+        r.setWorkflowId(wt.getWorkflowId());
+        r.setWorkflowName(wt.getWorkflowName());
+        r.setTransitionId(wt.getTransitionId());
+        r.setRequestId(wt.getRequestId());
+        r.setCreatedBy(wt.getCreatedBy());
+        r.setUpdatedBy(wt.getUpdatedBy());
+        r.setStatus(wt.getStatus());
+        r.setNextAction(wt.getNextAction());
+        r.setAction(wt.getAction());
+        r.setRemarks(wt.getRemarks());
+        r.setTransitionOrder(wt.getTransitionOrder());
+        r.setTransitionSubOrder(wt.getTransitionSubOrder());
+        r.setCurrentRole(wt.getCurrentRole());
+        r.setNextRole(wt.getNextRole());
+        r.setWorkflowSequence(wt.getWorkflowSequence());
+        r.setModificationDate(wt.getModificationDate());
+        r.setCreatedDate(wt.getCreatedDate());
 
-        // Mapping existing attributes
-        queueResponse.setWorkflowTransitionId(workflowTransition.getWorkflowTransitionId());
-        queueResponse.setWorkflowId(workflowTransition.getWorkflowId());
-        queueResponse.setWorkflowName(workflowTransition.getWorkflowName());
-        queueResponse.setTransitionId(workflowTransition.getTransitionId());
-        queueResponse.setRequestId(workflowTransition.getRequestId());
-        queueResponse.setCreatedBy(workflowTransition.getCreatedBy());
-        //  queueResponse.setCreatedRole(workflowTransition.getCreatedRole());
-        queueResponse.setUpdatedBy(workflowTransition.getUpdatedBy());
-        // queueResponse.setModifiedRole(workflowTransition.getModifiedRole());
-        queueResponse.setStatus(workflowTransition.getStatus());
-        queueResponse.setNextAction(workflowTransition.getNextAction());
-        queueResponse.setAction(workflowTransition.getAction());
-        queueResponse.setRemarks(workflowTransition.getRemarks());
-        //    queueResponse.setNextActionId(workflowTransition.getNextActionId());
-        //   queueResponse.setNextActionRole(workflowTransition.getNextActionRole());
-        queueResponse.setTransitionOrder(workflowTransition.getTransitionOrder());
-        queueResponse.setTransitionSubOrder(workflowTransition.getTransitionSubOrder());
-        queueResponse.setCurrentRole(workflowTransition.getCurrentRole());
-        queueResponse.setNextRole(workflowTransition.getNextRole());
-        queueResponse.setWorkflowSequence(workflowTransition.getWorkflowSequence());
-        queueResponse.setModificationDate(workflowTransition.getModificationDate());
-        queueResponse.setCreatedDate(workflowTransition.getCreatedDate());
-
-        // Reporting Officer assignment fields
-        queueResponse.setAssignedToUserId(workflowTransition.getAssignedToUserId());
-        if (workflowTransition.getAssignedToEmployeeId() != null) {
-            employeeDepartmentMasterRepository.findByEmployeeId(workflowTransition.getAssignedToEmployeeId())
-                    .ifPresent(emp -> queueResponse.setAssignedToEmployeeName(emp.getEmployeeName()));
+        r.setAssignedToUserId(wt.getAssignedToUserId());
+        if (wt.getAssignedToEmployeeId() != null) {
+            employeeDepartmentMasterRepository.findByEmployeeId(wt.getAssignedToEmployeeId())
+                    .ifPresent(emp -> r.setAssignedToEmployeeName(emp.getEmployeeName()));
         }
 
-        String requestId = workflowTransition.getRequestId();
+        String requestId = wt.getRequestId();
 
         if (requestId.startsWith("IND")) {
-            // Fetch data from IndentCreation entity
-            String indentId = requestId;
-            //  IndentCreationResponseDTO indentCreations = indentCreationService.getIndentById(indentId);
-            IndentCreation indentCreation = indentCreationRepository.getByIndentId(indentId);
-            List<MaterialDetails> mdList = materialDetailsRepo.findByIndentCreation_IndentId(indentId);
+            fillFromIndents(r, List.of(requestId), true);
+            IndentCreation indent = indentCreationRepository.getByIndentId(requestId);
+            if (indent != null) {
+                r.setAmount(indent.getTotalIntentValue());
+            }
 
-            if (indentCreation != null) {
-                queueResponse.setIndentorName(indentCreation.getIndentorName());
-                queueResponse.setProjectName(indentCreation.getProjectName());
-                queueResponse.setAmount(indentCreation.getTotalIntentValue());
-                if (!mdList.isEmpty()) {
-                    MaterialDetails m = mdList.get(0);
-                    queueResponse.setModeOfProcurement(m.getModeOfProcurement());
-                    queueResponse.setBudgetName(m.getBudgetCode());
-                } else {
-                    List<JobDetails> jobList = jobDetailsRepo.findByIndentCreation_IndentId(indentId);
-                    if (!jobList.isEmpty()) {
-                        JobDetails j = jobList.get(0);
-                        queueResponse.setModeOfProcurement(j.getModeOfProcurement());
-                        queueResponse.setBudgetName(j.getBudgetCode());
+        } else if (requestId.startsWith("T")) {
+            TenderRequest tender = tenderRequestRepository.findById(requestId).orElse(null);
+            if (tender != null) {
+                fillFromIndents(r, indentIdRepository.findTenderWithIndent(requestId), false);
+                r.setProjectName(tender.getProjectName());
+                r.setAmount(tender.getTotalTenderValue());
+                r.setIndentTitle(tender.getTitleOfTender());
+                r.setModeOfProcurement(tender.getModeOfProcurement());
+                r.setConsignee(tender.getConsignes());
+                // TODO: tender budget. TenderRequest has no budget lines of its own;
+                // check the IndentId entity (tender.getIndentIds()) for budget data.
+            }
+
+        } else if (requestId.startsWith("PO")) {
+            purchaseOrderRepository.findById(requestId).ifPresent(po -> {
+                fillFromPo(r, po);
+                r.setAmount(po.getTotalValueOfPo());
+                r.setPoNo(requestId);
+                r.setBudgetName(poBudget(po));
+            });
+
+        } else if (requestId.startsWith("SO")) {
+            serviceOrderRepository.findById(requestId).ifPresent(so -> {
+                fillFromTender(r, so.getTenderId());
+                r.setProjectName(so.getProjectName());
+                r.setAmount(so.getTotalValueOfSo());
+                r.setConsignee(so.getConsignesAddress());
+                r.setVendorName(so.getVendorName()); // VERIFY getter on ServiceOrder
+                // VERIFY getBudgetCode() on the SO material line entity
+                r.setBudgetName(joinDistinct(so.getMaterials().stream()
+                        .map(l -> l.getBudgetCode())));
+            });
+
+        } else if (requestId.startsWith("CP")) {
+            contigencyPurchaseRepository.findById(requestId).ifPresent(cp -> {
+                r.setProjectName(cp.getProjectName());
+                r.setAmount(cp.getTotalCpValue());
+                // VERIFY getBudgetCode() on the CP material and job line entities
+                r.setBudgetName(joinDistinct(Stream.concat(
+                        cp.getCpMaterials().stream().map(m -> m.getBudgetCode()),
+                        cp.getCpJobDetails().stream().map(j -> j.getBudgetCode()))));
+                if (wt.getCreatedBy() != null && isNumeric(wt.getCreatedBy())) {
+                    UserMaster creator = userMasterRepository.findByUserId(Integer.valueOf(wt.getCreatedBy()));
+                    if (creator != null) {
+                        r.setIndentorName(creator.getUserName());
                     }
                 }
+            });
 
-                queueResponse.setConsignee(indentCreation.getConsignesLocation());
-            }
-        } else if (requestId.startsWith("T")) {
-            String tenderId = requestId;
-            TenderRequest tenderRequest = tenderRequestRepository.findById(tenderId).orElse(null);
-
-            // Fetch data from TenderRequest entity
-            //  TenderWithIndentResponseDTO tenderRequest = tenderRequestService.getTenderRequestById(tenderId);
-            //  TenderRequest tenderRequest = tenderRequestRepository.getByTenderId(tenderId);
-            if (tenderRequest != null) {
-                //  TenderRequest tenderRequest = tenderRequestOptional.get();
-                //  queueResponse.setIndentorName("NUll");
-                queueResponse.setProjectName(tenderRequest.getProjectName());
-                queueResponse.setAmount(tenderRequest.getTotalTenderValue());
-                //   queueResponse.setBudgetName("NUll");
-                queueResponse.setIndentTitle(tenderRequest.getTitleOfTender());
-                queueResponse.setModeOfProcurement(tenderRequest.getModeOfProcurement());
-                queueResponse.setConsignee(tenderRequest.getConsignes());
-
-                /*  List<IndentCreationResponseDTO> indentList = tenderRequest.getIndentResponseDTO();
-                if (indentList != null && !indentList.isEmpty()) {
-                    IndentCreationResponseDTO firstIndent = indentList.get(0); // Assuming first indent is needed
-                    queueResponse.setIndentorName(firstIndent.getIndentorName());
-                    queueResponse.setProjectName(firstIndent.getProjectName());
-                }
-
-                 */
-            }
-        } else if (requestId.startsWith("CP")) {
-            // Fetch data from CP table
-            String contigencyId = requestId;
-            //  ContigencyPurchaseResponseDto cpTable = contigencyPurchaseService.getContigencyPurchaseById(contigencyId);
-            ContigencyPurchase cp = contigencyPurchaseRepository.findById(contigencyId).orElse(null);
-
-            if (cp != null) {
-                // ContigencyPurchase cp = cpTable.get();
-                //  queueResponse.setIndentorName("Null");
-                queueResponse.setProjectName(cp.getProjectName());
-                queueResponse.setAmount(cp.getTotalCpValue());
-                //  queueResponse.setAmount(cp.getAmountToBePaid());
-                //  queueResponse.setBudgetName("Null");
-                //  queueResponse.setIndentTitle("NUll");
-                //queueResponse.setModeOfProcurement("NULL");
-                //  queueResponse.setConsignee("Null");
-            }
-        } else if (requestId.startsWith("PO")) {
-            String poId = requestId;
-            // poWithTenderAndIndentResponseDTO po = purchaseOrderService.getPurchaseOrderById(poId);
-            PurchaseOrder po = purchaseOrderRepository.findById(poId).orElse(null);
-
-            if (po != null) {
-                String mode = tenderRequestRepository.findModeOfProcurementByTenderId(po.getTenderId());
-
-                //   queueResponse.setIndentorName("Null");
-                queueResponse.setProjectName(po.getProjectName());
-                queueResponse.setAmount(po.getTotalValueOfPo());
-                queueResponse.setModeOfProcurement(mode);
-                //     queueResponse.setBudgetName();
-                //      queueResponse.setIndentTitle();
-                //   queueResponse.setModeOfProcurement();
-                queueResponse.setConsignee(po.getConsignesAddress());
-                //  TenderWithIndentResponseDTO tenderDetails= po.getTenderDetails();
-                //     queueResponse.setIndentTitle(tenderDetails.getTitleOfTender());
-                //  queueResponse.setModeOfProcurement(tenderDetails.getModeOfProcurement());
-            }
-        } else if (requestId.startsWith("SO")) {
-            String soId = requestId;
-            //  soWithTenderAndIndentResponseDTO so = serviceOrderService.getServiceOrderById(soId);
-            ServiceOrder so = serviceOrderRepository.findById(soId)
-                    .orElse(null);
-            if (so != null) {
-                //  ServiceOrder so = SO.get();
-                //   queueResponse.setIndentorName("Null");
-                queueResponse.setProjectName(so.getProjectName());
-                queueResponse.setAmount(so.getTotalValueOfSo());
-                //     queueResponse.setBudgetName();
-                //      queueResponse.setIndentTitle();
-                //   queueResponse.setModeOfProcurement();
-                queueResponse.setConsignee(so.getConsignesAddress());
-                //  TenderWithIndentResponseDTO tenderDetails= so.getTenderDetails();
-                //  queueResponse.setIndentTitle(tenderDetails.getTitleOfTender());
-                //  queueResponse.setModeOfProcurement(tenderDetails.getModeOfProcurement());
-            }
-
-        } else if (workflowTransition.getWorkflowId() == 10) {
-            String pvRequestId = workflowTransition.getRequestId();  // "INV/1153/156/15"
-            String[] parts = pvRequestId.split("/");
-
+        } else if (wt.getWorkflowId() == 10) {
+            String[] parts = requestId.split("/");
             Long id = Long.parseLong(parts[parts.length - 1]);
 
-            Optional<PaymentVoucher> pv = paymentVoucherReposiotry.findById(id);
-
-            if (pv.isPresent()) {
-                PaymentVoucher p = pv.get();
-                queueResponse.setPaymentType(p.getPaymentVoucherType());
-                if (p.getPaymentVoucherType().equalsIgnoreCase("partial")) {
-                    queueResponse.setAmount(p.getPaymentVoucherNetAmount());
-                } else if (p.getPaymentVoucherType().equalsIgnoreCase("Full Payment")) {
-                    queueResponse.setAmount(p.getPaymentVoucherNetAmount());
-                } else {
-                    queueResponse.setAmount(p.getPaymentVoucherNetAmount());
+            paymentVoucherReposiotry.findById(id).ifPresent(pv -> {
+                if (pv.getPurchaseOrderId() != null) {
+                    purchaseOrderRepository.findById(pv.getPurchaseOrderId())
+                            .ifPresent(po -> {
+                                fillFromPo(r, po);
+                                r.setBudgetName(poBudget(po));
+                            });
                 }
-                queueResponse.setPoNo(p.getPurchaseOrderId());
-                queueResponse.setVendorName(p.getVendorName());
-            }
-
+                r.setPaymentType(pv.getPaymentVoucherType());
+                r.setAmount(pv.getPaymentVoucherNetAmount());
+                r.setPoNo(pv.getPurchaseOrderId());
+                r.setVendorName(pv.getVendorName());
+            });
         }
-        return queueResponse;
 
+        return r;
     }
+
+    private void fillFromPo(QueueResponse r, PurchaseOrder po) {
+        fillFromTender(r, po.getTenderId());
+        r.setProjectName(po.getProjectName());
+        r.setConsignee(po.getConsignesAddress());
+        r.setVendorName(po.getVendorName());
+    }
+
+    private void fillFromTender(QueueResponse r, String tenderId) {
+        if (tenderId == null) {
+            return;
+        }
+        fillFromIndents(r, indentIdRepository.findTenderWithIndent(tenderId), false);
+        tenderRequestRepository.findById(tenderId).ifPresent(tender -> {
+            r.setIndentTitle(tender.getTitleOfTender());
+            r.setModeOfProcurement(tender.getModeOfProcurement());
+        });
+    }
+
+    // PO's own budget lines (the same collection passed to budgetService.finalizePoHold)
+    private String poBudget(PurchaseOrder po) {
+        // VERIFY getBudgetCode() on the PO attribute line entity
+        return joinDistinct(po.getPurchaseOrderAttributes().stream()
+                .map(l -> l.getBudgetCode()));
+    }
+
+    // includeBudget = true only for indents; Tender/PO/SO/CP set budget from their own lines
+    private void fillFromIndents(QueueResponse r, List<String> indentIds, boolean includeBudget) {
+        if (indentIds == null || indentIds.isEmpty()) {
+            return;
+        }
+
+        List<IndentCreation> indents = indentCreationRepository.findByIndentIdIn(indentIds);
+        List<MaterialDetails> materials = new ArrayList<>();
+        List<JobDetails> jobs = new ArrayList<>();
+        for (String indentId : indentIds) {
+            materials.addAll(materialDetailsRepo.findByIndentCreation_IndentId(indentId));
+            jobs.addAll(jobDetailsRepo.findByIndentCreation_IndentId(indentId));
+        }
+
+        r.setIndentorName(joinDistinct(indents.stream().map(IndentCreation::getIndentorName)));
+        r.setProjectName(joinDistinct(indents.stream().map(IndentCreation::getProjectName)));
+        r.setConsignee(joinDistinct(indents.stream().map(IndentCreation::getConsignesLocation)));
+        if (includeBudget) {
+            r.setBudgetName(joinDistinct(Stream.concat(
+                    materials.stream().map(MaterialDetails::getBudgetCode),
+                    jobs.stream().map(JobDetails::getBudgetCode))));
+        }
+        r.setModeOfProcurement(joinDistinct(Stream.concat(
+                materials.stream().map(MaterialDetails::getModeOfProcurement),
+                jobs.stream().map(JobDetails::getModeOfProcurement))));
+        // VERIFY both description getters
+        r.setMaterialDesc(joinDistinct(Stream.concat(
+                materials.stream().map(MaterialDetails::getMaterialDescription),
+                jobs.stream().map(JobDetails::getJobDescription))));
+    }
+
+    private String joinDistinct(Stream<String> values) {
+        String joined = values
+                .filter(v -> v != null && !v.isBlank())
+                .distinct()
+                .collect(Collectors.joining(", "));
+        return joined.isEmpty() ? null : joined;
+    }
+
+    // // Mapping function to convert WorkflowTransition to QueueResponse
+    // private QueueResponse mapToQueueResponse(WorkflowTransition workflowTransition) {
+    //     QueueResponse queueResponse = new QueueResponse();
+
+    //     // Mapping existing attributes
+    //     queueResponse.setWorkflowTransitionId(workflowTransition.getWorkflowTransitionId());
+    //     queueResponse.setWorkflowId(workflowTransition.getWorkflowId());
+    //     queueResponse.setWorkflowName(workflowTransition.getWorkflowName());
+    //     queueResponse.setTransitionId(workflowTransition.getTransitionId());
+    //     queueResponse.setRequestId(workflowTransition.getRequestId());
+    //     queueResponse.setCreatedBy(workflowTransition.getCreatedBy());
+    //     //  queueResponse.setCreatedRole(workflowTransition.getCreatedRole());
+    //     queueResponse.setUpdatedBy(workflowTransition.getUpdatedBy());
+    //     // queueResponse.setModifiedRole(workflowTransition.getModifiedRole());
+    //     queueResponse.setStatus(workflowTransition.getStatus());
+    //     queueResponse.setNextAction(workflowTransition.getNextAction());
+    //     queueResponse.setAction(workflowTransition.getAction());
+    //     queueResponse.setRemarks(workflowTransition.getRemarks());
+    //     //    queueResponse.setNextActionId(workflowTransition.getNextActionId());
+    //     //   queueResponse.setNextActionRole(workflowTransition.getNextActionRole());
+    //     queueResponse.setTransitionOrder(workflowTransition.getTransitionOrder());
+    //     queueResponse.setTransitionSubOrder(workflowTransition.getTransitionSubOrder());
+    //     queueResponse.setCurrentRole(workflowTransition.getCurrentRole());
+    //     queueResponse.setNextRole(workflowTransition.getNextRole());
+    //     queueResponse.setWorkflowSequence(workflowTransition.getWorkflowSequence());
+    //     queueResponse.setModificationDate(workflowTransition.getModificationDate());
+    //     queueResponse.setCreatedDate(workflowTransition.getCreatedDate());
+
+    //     // Reporting Officer assignment fields
+    //     queueResponse.setAssignedToUserId(workflowTransition.getAssignedToUserId());
+    //     if (workflowTransition.getAssignedToEmployeeId() != null) {
+    //         employeeDepartmentMasterRepository.findByEmployeeId(workflowTransition.getAssignedToEmployeeId())
+    //                 .ifPresent(emp -> queueResponse.setAssignedToEmployeeName(emp.getEmployeeName()));
+    //     }
+
+    //     String requestId = workflowTransition.getRequestId();
+
+    //     if (requestId.startsWith("IND")) {
+    //         // Fetch data from IndentCreation entity
+    //         String indentId = requestId;
+    //         //  IndentCreationResponseDTO indentCreations = indentCreationService.getIndentById(indentId);
+    //         IndentCreation indentCreation = indentCreationRepository.getByIndentId(indentId);
+    //         List<MaterialDetails> mdList = materialDetailsRepo.findByIndentCreation_IndentId(indentId);
+
+    //         if (indentCreation != null) {
+    //             queueResponse.setIndentorName(indentCreation.getIndentorName());
+    //             queueResponse.setProjectName(indentCreation.getProjectName());
+    //             queueResponse.setAmount(indentCreation.getTotalIntentValue());
+    //             if (!mdList.isEmpty()) {
+    //                 MaterialDetails m = mdList.get(0);
+    //                 queueResponse.setModeOfProcurement(m.getModeOfProcurement());
+    //                 queueResponse.setBudgetName(m.getBudgetCode());
+    //             } else {
+    //                 List<JobDetails> jobList = jobDetailsRepo.findByIndentCreation_IndentId(indentId);
+    //                 if (!jobList.isEmpty()) {
+    //                     JobDetails j = jobList.get(0);
+    //                     queueResponse.setModeOfProcurement(j.getModeOfProcurement());
+    //                     queueResponse.setBudgetName(j.getBudgetCode());
+    //                 }
+    //             }
+
+    //             queueResponse.setConsignee(indentCreation.getConsignesLocation());
+    //         }
+    //     } else if (requestId.startsWith("T")) {
+    //         String tenderId = requestId;
+    //         TenderRequest tenderRequest = tenderRequestRepository.findById(tenderId).orElse(null);
+
+    //         // Fetch data from TenderRequest entity
+    //         //  TenderWithIndentResponseDTO tenderRequest = tenderRequestService.getTenderRequestById(tenderId);
+    //         //  TenderRequest tenderRequest = tenderRequestRepository.getByTenderId(tenderId);
+    //         if (tenderRequest != null) {
+    //             //  TenderRequest tenderRequest = tenderRequestOptional.get();
+    //             //  queueResponse.setIndentorName("NUll");
+    //             queueResponse.setProjectName(tenderRequest.getProjectName());
+    //             queueResponse.setAmount(tenderRequest.getTotalTenderValue());
+    //             //   queueResponse.setBudgetName("NUll");
+    //             queueResponse.setIndentTitle(tenderRequest.getTitleOfTender());
+    //             queueResponse.setModeOfProcurement(tenderRequest.getModeOfProcurement());
+    //             queueResponse.setConsignee(tenderRequest.getConsignes());
+
+    //             /*  List<IndentCreationResponseDTO> indentList = tenderRequest.getIndentResponseDTO();
+    //             if (indentList != null && !indentList.isEmpty()) {
+    //                 IndentCreationResponseDTO firstIndent = indentList.get(0); // Assuming first indent is needed
+    //                 queueResponse.setIndentorName(firstIndent.getIndentorName());
+    //                 queueResponse.setProjectName(firstIndent.getProjectName());
+    //             }
+
+    //              */
+    //         }
+    //     } else if (requestId.startsWith("CP")) {
+    //         // Fetch data from CP table
+    //         String contigencyId = requestId;
+    //         //  ContigencyPurchaseResponseDto cpTable = contigencyPurchaseService.getContigencyPurchaseById(contigencyId);
+    //         ContigencyPurchase cp = contigencyPurchaseRepository.findById(contigencyId).orElse(null);
+
+    //         if (cp != null) {
+    //             // ContigencyPurchase cp = cpTable.get();
+    //             //  queueResponse.setIndentorName("Null");
+    //             queueResponse.setProjectName(cp.getProjectName());
+    //             queueResponse.setAmount(cp.getTotalCpValue());
+    //             //  queueResponse.setAmount(cp.getAmountToBePaid());
+    //             //  queueResponse.setBudgetName("Null");
+    //             //  queueResponse.setIndentTitle("NUll");
+    //             //queueResponse.setModeOfProcurement("NULL");
+    //             //  queueResponse.setConsignee("Null");
+    //         }
+    //     } else if (requestId.startsWith("PO")) {
+    //         String poId = requestId;
+    //         // poWithTenderAndIndentResponseDTO po = purchaseOrderService.getPurchaseOrderById(poId);
+    //         PurchaseOrder po = purchaseOrderRepository.findById(poId).orElse(null);
+
+    //         if (po != null) {
+    //             String mode = tenderRequestRepository.findModeOfProcurementByTenderId(po.getTenderId());
+
+    //             //   queueResponse.setIndentorName("Null");
+    //             queueResponse.setProjectName(po.getProjectName());
+    //             queueResponse.setAmount(po.getTotalValueOfPo());
+    //             queueResponse.setModeOfProcurement(mode);
+    //             //     queueResponse.setBudgetName();
+    //             //      queueResponse.setIndentTitle();
+    //             //   queueResponse.setModeOfProcurement();
+    //             queueResponse.setConsignee(po.getConsignesAddress());
+    //             //  TenderWithIndentResponseDTO tenderDetails= po.getTenderDetails();
+    //             //     queueResponse.setIndentTitle(tenderDetails.getTitleOfTender());
+    //             //  queueResponse.setModeOfProcurement(tenderDetails.getModeOfProcurement());
+    //         }
+    //     } else if (requestId.startsWith("SO")) {
+    //         String soId = requestId;
+    //         //  soWithTenderAndIndentResponseDTO so = serviceOrderService.getServiceOrderById(soId);
+    //         ServiceOrder so = serviceOrderRepository.findById(soId)
+    //                 .orElse(null);
+    //         if (so != null) {
+    //             //  ServiceOrder so = SO.get();
+    //             //   queueResponse.setIndentorName("Null");
+    //             queueResponse.setProjectName(so.getProjectName());
+    //             queueResponse.setAmount(so.getTotalValueOfSo());
+    //             //     queueResponse.setBudgetName();
+    //             //      queueResponse.setIndentTitle();
+    //             //   queueResponse.setModeOfProcurement();
+    //             queueResponse.setConsignee(so.getConsignesAddress());
+    //             //  TenderWithIndentResponseDTO tenderDetails= so.getTenderDetails();
+    //             //  queueResponse.setIndentTitle(tenderDetails.getTitleOfTender());
+    //             //  queueResponse.setModeOfProcurement(tenderDetails.getModeOfProcurement());
+    //         }
+
+    //     } else if (workflowTransition.getWorkflowId() == 10) {
+    //         String pvRequestId = workflowTransition.getRequestId();  // "INV/1153/156/15"
+    //         String[] parts = pvRequestId.split("/");
+
+    //         Long id = Long.parseLong(parts[parts.length - 1]);
+
+    //         Optional<PaymentVoucher> pv = paymentVoucherReposiotry.findById(id);
+
+    //         if (pv.isPresent()) {
+    //             PaymentVoucher p = pv.get();
+    //             queueResponse.setPaymentType(p.getPaymentVoucherType());
+    //             if (p.getPaymentVoucherType().equalsIgnoreCase("partial")) {
+    //                 queueResponse.setAmount(p.getPaymentVoucherNetAmount());
+    //             } else if (p.getPaymentVoucherType().equalsIgnoreCase("Full Payment")) {
+    //                 queueResponse.setAmount(p.getPaymentVoucherNetAmount());
+    //             } else {
+    //                 queueResponse.setAmount(p.getPaymentVoucherNetAmount());
+    //             }
+    //             queueResponse.setPoNo(p.getPurchaseOrderId());
+    //             queueResponse.setVendorName(p.getVendorName());
+    //         }
+
+    //     }
+    //     return queueResponse;
+
+    // }
 
     /*
 
@@ -3769,11 +4111,20 @@ public List<ApprovedIndentsDto> getApprovedIndents() {
         return workflow;
     }
 
-    @Override
-    public List<pendingRecordsDto> getPendingRecordsForRole(String roleName) {
-        return workflowTransitionRepository.findPendingByNextRole(roleName);
-    }
+    // @Override
+    // // public List<pendingRecordsDto> getPendingRecordsForRole(String roleName) {
+    // public Page<pendingRecordsDto> getPendingRecordsForRole(String roleName, Pageable pageable, int size) {
+    //     return workflowTransitionRepository.findPendingByNextRole(roleName, pageable);
+    // }
+@Override
+public Page<pendingRecordsDto> getPendingRecordsForRole(
+        String role, int page, int size) {
 
+    Pageable pageable = PageRequest.of(page, size);
+
+    return workflowTransitionRepository
+            .findPendingByNextRole(role, pageable);
+}
     private boolean isNumeric(String str) {
         if (str == null || str.isEmpty()) return false;
         try { Integer.parseInt(str); return true; } catch (NumberFormatException e) { return false; }

@@ -11,10 +11,12 @@
         import { useReactToPrint } from 'react-to-print'
         import axios from 'axios'
         import CustomModal from '../../../components/CustomModal'
+        import CustomSelect, { sortDocumentIds } from '../../../components/CustomSelect'
         import PurchaseHistoryModal from '../../../components/PurchaseHistoryModal'
         import IndentCancellationModal from '../../../components/IndentCancellationModal'
         import PrintFormate from '../../../utils/PrintFormate'
         import { useLocation } from "react-router-dom";
+        import QueueHistory from '../queue/QueueHistory'
         import { useNavigate } from "react-router-dom";
         import { useLOVValues } from '../../../hooks/useLOVValues';
     
@@ -110,7 +112,7 @@ const proprietaryLimitedDeclarationPoints = [
     
             console.log(employeeDepartment);
             const printRef = useRef();
-    
+    const [queueHistoryOpen, setQueueHistoryOpen] = useState(false);
             const [submitBtnLoading, setSubmitBtnLoading] = useState(false);
             const location = useLocation();
             const { indentId } = location.state || {};
@@ -325,7 +327,8 @@ const reasonDropdownLOV = reasonLOV
         : item.indentId,
     value: item.indentId
 }));
-                    setIndentIdDropdown(dropdownOptions);
+const sortedDropdownOptions = sortDocumentIds(dropdownOptions);
+                    setIndentIdDropdown(sortedDropdownOptions);
     
                     if (dropdownOptions.length === 0) {
                         message.warning("No indent IDs found.");
@@ -1320,7 +1323,7 @@ const fetchBudgetCodesByProject = async (projectCode) => {
                                         }}>
                                             <div>{displayText}</div>
                                             {/* Show pendingWith when IN_PROGRESS */}
-                                            {(status === 'IN_PROGRESS' || status === 'PENDING_APPROVAL') && pendingWith && (
+                                            {/* {(status === 'IN_PROGRESS' || status === 'PENDING_APPROVAL') && pendingWith && (
                                                 <div style={{
                                                     marginTop: '4px',
                                                     fontSize: '12px',
@@ -1328,7 +1331,27 @@ const fetchBudgetCodesByProject = async (projectCode) => {
                                                 }}>
                                                     Pending with: {pendingWith}
                                                 </div>
-                                            )}
+                                            )} */}
+                                            {/* Show pendingWith when IN_PROGRESS */}
+{(status === 'IN_PROGRESS' || status === 'PENDING_APPROVAL') && pendingWith && (
+    <Button
+        type="link"
+        size="small"
+        onClick={() => setQueueHistoryOpen(true)}
+        style={{
+            marginTop: '4px',
+            padding: 0,
+            height: 'auto',
+            fontSize: '12px',
+            color: '#faad14',
+            textDecoration: 'underline',
+            whiteSpace: 'normal',
+            textAlign: 'left'
+        }}
+    >
+        Pending with: {pendingWith}
+    </Button>
+)}
                                         </div>
                                     );
                                 }
@@ -2613,6 +2636,11 @@ const fetchBudgetCodesByProject = async (projectCode) => {
                         requestedByName={userName}
                         onSuccess={handleCancellationSuccess}
                     />
+                    <QueueHistory
+    requestId={formData.indentId}
+    open={queueHistoryOpen}
+    onCancel={() => setQueueHistoryOpen(false)}
+/>
                  <Modal
     open={versionHistoryOpen}
     onCancel={() => setVersionHistoryOpen(false)}

@@ -305,6 +305,12 @@ const GatePass = () => {
       title: "Receiver Name",
       dataIndex: "receiverName",
       key: "receiverName",
+         render: (text, record) => {
+        if (record?.isReturnToStore) {
+          return record.receiverCustodianName || `Store (${locationMasterObj[record.receiverLocationId] || record.receiverLocationId || ""})`;
+        }
+        return text || record?.receiverCustodianName || "-";
+      },
     },
     {
       title: "OGP Type",
@@ -339,8 +345,10 @@ const GatePass = () => {
               dataIndex: "assetDesc",
               key: "assetDesc",
             },
-            {title: "Sender Locator", dataIndex: 'senderLocatorId', render: (text) => locatorMasterObj[text]},
-            {title: "Receiver Locator", dataIndex: 'receiverLocatorId', render: (text) => locatorMasterObj[text]},
+            {title: "Sender Locator", dataIndex: 'senderLocatorId', render: (text) => locatorMasterObj[text] || text || '-'},
+            {title: "Receiver Locator", dataIndex: 'receiverLocatorId', render: (text) => locatorMasterObj[text] || text || '-'},
+            // {title: "Sender Locator", dataIndex: 'senderLocatorId', render: (text) => locatorMasterObj[text]},
+            // {title: "Receiver Locator", dataIndex: 'receiverLocatorId', render: (text) => locatorMasterObj[text]},
             { title: "Locator ID", dataIndex: "locatorId", key: "locatorId" },
             // { title: 'UOM', dataIndex: 'uomId', key: 'uomId' },
             { title: "Quantity", dataIndex: "quantity", key: "quantity" },

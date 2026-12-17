@@ -559,7 +559,7 @@ setPendingGprnList(formattedPoList);
       fieldList: [
         {
           name: "receivedBy",
-          label: "Received By",
+          label: "Custodian/Receiver",
           type: "select",
           options: userDd,
           required: true
