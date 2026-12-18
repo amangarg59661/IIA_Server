@@ -620,7 +620,8 @@ const grvFields =(formData)=> [
         fieldList: [
             {
                 label: "Custodian Id",
-                name: "indentorName",
+                name: "custodianId",
+                // name: "indentorName",
                 disabled: true,
                 type: "text"
             }

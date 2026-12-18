@@ -20,6 +20,7 @@ public interface AssetMasterService {
     public List<AssetMasterReportDto> getAssetReport(String userId, String roleName);
     List<Integer> getAllAssetIds();
     public List<OhqMasterEntity> getAssetOhqList();
+    String saveAssetDisposalDraft(AssetDisposalDto request);
     public List<AssetOhqDetailsDto> getAssetOhqDetails();
     public List<OhqMasterConsumableEntity> getAssetOhqConsumableList();
     public List<OhqConsumableStoreStockEntity> getStoreStockOhqConsumableList();

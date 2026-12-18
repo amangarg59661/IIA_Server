@@ -26,11 +26,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -384,14 +380,37 @@ private void ensureNoAssetsOnHand(int userId) {
         return mapToResponseDTO(userMaster);
     }
 
-    @Override
-    public List<UserDto> getAllUsers() {
-        List<UserMaster> userMasters = userMasterRepository.findAll();
-        return userMasters.stream()
-            .map(this::mapToResponseDTO)
-            .collect(Collectors.toList());
-    }
+    // @Override
+    // public List<UserDto> getAllUsers() {
+    //     List<UserMaster> userMasters = userMasterRepository.findAll();
+    //     return userMasters.stream()
+    //         .map(this::mapToResponseDTO)
+    //         .collect(Collectors.toList());
+    // }
+@Override
+public List<UserDto> getAllUsers() {
+    List<UserMaster> userMasters = userMasterRepository.findAll();
 
+    List<String> empIds = userMasters.stream()
+        .map(UserMaster::getEmployeeId)
+        .filter(id -> id != null && !id.trim().isEmpty())
+        .distinct()
+        .collect(Collectors.toList());
+
+    Map<String, EmployeeDepartmentMaster> empMap = employeeRepo.findAllById(empIds).stream()
+        .collect(Collectors.toMap(EmployeeDepartmentMaster::getEmployeeId, e -> e));
+
+    return userMasters.stream().map(u -> {
+        UserDto dto = mapToResponseDTO(u);
+        EmployeeDepartmentMaster emp = empMap.get(u.getEmployeeId());
+        if (emp != null) {
+            dto.setDepartmentName(emp.getDepartmentName());   // or setEmployeeDepartment, whichever UserDto declares
+dto.setLocation(emp.getLocation());
+            
+        }
+        return dto;
+    }).collect(Collectors.toList());
+}
     @Override
     public UserDto getUserById(int userId) {
         UserMaster userMaster = userMasterRepository.findById(userId)

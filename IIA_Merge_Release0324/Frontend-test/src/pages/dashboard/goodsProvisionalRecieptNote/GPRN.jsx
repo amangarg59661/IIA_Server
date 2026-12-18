@@ -222,7 +222,9 @@ setPendingGprnList(formattedPoList);
       }));
 
       const formattedUsers = (userResponse.data?.responseData || []).map(user => ({
-        label: user.userName,
+        // label: user.userName,
+        label: user.departmentName
+    ? `${user.userName} - ${user.departmentName}`: user.userName,
         value: user.userId
       }));
 
@@ -555,7 +557,8 @@ setPendingGprnList(formattedPoList);
     },
     {
       heading: "Acceptance Details",
-      colCnt: 4,
+      colCnt: 2,
+    
       fieldList: [
         {
           name: "receivedBy",

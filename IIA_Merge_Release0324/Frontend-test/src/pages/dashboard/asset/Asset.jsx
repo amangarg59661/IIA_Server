@@ -48,12 +48,23 @@ const fetchExistingSerials = async (assetCode, assetId, custodianId, locatorId, 
       { params: { assetCode, assetId, custodianId, locatorId, quantity } }
     );
 
+    // const result = data?.responseData;
+    // if (result) {
+    //   setExistingSerials(result.existingSerials || []);
+    //   setRemainingToEnter(result.remainingToEnter || 0);
+    //   message.success(`Found ${result.existingCount} existing serials`);
+    // }
     const result = data?.responseData;
-    if (result) {
-      setExistingSerials(result.existingSerials || []);
-      setRemainingToEnter(result.remainingToEnter || 0);
-      message.success(`Found ${result.existingCount} existing serials`);
-    }
+if (result) {
+  const existing = result.existingSerials || [];
+  setExistingSerials(existing);
+  setRemainingToEnter(result.remainingToEnter || 0);
+
+  // Prefill serial column (clears the old value if the new asset has none)
+  setFormData(prev => ({ ...prev, serialNo: existing.join(", ") }));
+
+  message.success(`Found ${result.existingCount} existing serials`);
+}
   } catch (error) {
     message.error("Failed to load existing serial numbers");
   }
@@ -167,20 +178,7 @@ const assetFields = [
                 span: 2,
                 required: true
             },
-            ...(existingSerials.length > 0
-  ? [
-      {
-        name: "existingSerialNumbers",
-        label: "Existing Serial Numbers",
-        type: "select",
-        span: 2,
-        options: existingSerials.map(serial => ({
-          label: serial,
-          value: serial
-        })),
-      },
-    ]
-  : []),
+            
 
             {
                 name: "serialNo",
@@ -450,29 +448,51 @@ const onFinish = async () => {
   console.log("Serial array:", formData.serialNoArray);
   console.log("Count:", formData.serialNoArray?.length);
 
-  const serialCount = formData.serialNoArray?.length || 0;
-
+  // const serialCount = formData.serialNoArray?.length || 0;
+const enteredSerials = formData.serialNoArray || [];
   // Check which API to call
   const isExistingAsset = existingSerials.length > 0;
-
+const newSerials = enteredSerials.filter(s => !existingSerials.includes(s));
   // Validation based on type
-  if (isExistingAsset) {
-   /* if (serialCount !== remainingToEnter) {
-      message.error(`Please enter exactly ${remainingToEnter} new serial numbers.`);
-      return;
-    }*/
-   if (serialCount > remainingToEnter) {
-  message.error(`You can only enter up to ${remainingToEnter} serial numbers.`);
-  return;
-}
+//   if (isExistingAsset) {
+//    /* if (serialCount !== remainingToEnter) {
+//       message.error(`Please enter exactly ${remainingToEnter} new serial numbers.`);
+//       return;
+//     }*/
+//    if (serialCount > remainingToEnter) {
+//   message.error(`You can only enter up to ${remainingToEnter} serial numbers.`);
+//   return;
+// }
 
-  } else {
-    if (serialCount !== Number(formData.quantity)) {
-      message.error("Number of serial numbers must equal the total quantity!");
-      return;
-    }
+//   } else {
+//     if (serialCount !== Number(formData.quantity)) {
+//       message.error("Number of serial numbers must equal the total quantity!");
+//       return;
+//     }
+//   }
+if (isExistingAsset) {
+  if (remainingToEnter === 0) {
+    message.info("All serial numbers are already entered for this asset.");
+    return;
   }
-
+  if (newSerials.length === 0) {
+    message.error(`Please enter the remaining ${remainingToEnter} serial number(s).`);
+    return;
+  }
+  if (newSerials.length > remainingToEnter) {
+    message.error(`You can only add up to ${remainingToEnter} new serial numbers.`);
+    return;
+  }
+} else {
+  if (enteredSerials.length === 0) {
+    message.error("Serial numbers are mandatory.");
+    return;
+  }
+  if (enteredSerials.length !== Number(formData.quantity)) {
+    message.error("Number of serial numbers must equal the total quantity!");
+    return;
+  }
+}
   const payload = {
     assetId: formData.assetId,
     assetCode: formData.assetCode,
@@ -487,7 +507,8 @@ const onFinish = async () => {
     uomId: formData.uomId,
     quantity: isExistingAsset ? remainingToEnter : formData.quantity,
     unitPrice: formData.unitPrice,
-    serialNumbers: formData.serialNoArray || [],
+    // serialNumbers: formData.serialNoArray || [],
+    serialNumbers: isExistingAsset ? newSerials : enteredSerials,
   };
 
   try {
@@ -678,6 +699,8 @@ useEffect(() => {
   type="primary"
   size="small"
   onClick={async () => {
+    setExistingSerials([]);
+  setRemainingToEnter(0);
     setSelectedRow(record);
 
     try {
