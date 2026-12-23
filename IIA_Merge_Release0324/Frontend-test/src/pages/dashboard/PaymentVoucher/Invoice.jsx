@@ -52,7 +52,10 @@ const printRef = useRef();
   const tdsSectionDropdown = tdsSectionLOV
     .filter(item => item.isActive === true)
     .map(item => ({ label: item.lovDisplayValue, value: item.lovValue }));
- 
+ const { lovValues: modeOfTransactionLOV } = useLOVValues(12, 'modeOfTransaction');
+const modeOfTransactionDropdown = modeOfTransactionLOV
+  .filter(item => item.isActive === true)
+  .map(item => ({ label: item.lovDisplayValue, value: item.lovValue }));
   useEffect(() => {
  /* const fetchPoIds = async () => {
     try {
@@ -787,6 +790,9 @@ const onFinish = async () => {
       currency: formData.currency,
       exchangeRate: formData.exchangeRate,
       status: formData.status,
+      modeOfTransaction: formData.currency && formData.currency !== "INR"
+        ? formData.modeOfTransaction || null
+        : null,
       remarks: formData.remarks,
       partialAmount : formData.partialAmount,
       totalAmount: formData.totalAmount,
@@ -923,7 +929,7 @@ const onFinish = async () => {
         
         {/* {renderFormFields(invoiceFields(formData, poOptions, grnIds, setSelectedPoId, soOptions, cpOptions), handleChange, formData, "", null, setFormData, handleSearch)} */}
         {/* {renderFormFields(invoiceFields(formData, poOptions, grnIds, setSelectedPoId, soOptions, cpOptions, setFormData, tdsSectionDropdown, recomputeNetAmount, handleSearchVoucher, searchDone), handleChange, formData, "", null, setFormData, handleSearch)} */}
-{renderFormFields(invoiceFields(formData, poOptions, grnIds, setSelectedPoId, soOptions, cpOptions, setFormData, tdsSectionDropdown, recomputeNetAmount, handleSearchVoucher, searchDone, inspectionIds), handleChange, formData, "", null, setFormData, handleSearch)}
+{renderFormFields(invoiceFields(formData, poOptions, grnIds, setSelectedPoId, soOptions, cpOptions, setFormData, tdsSectionDropdown, recomputeNetAmount, handleSearchVoucher, searchDone, inspectionIds, modeOfTransactionDropdown), handleChange, formData, "", null, setFormData, handleSearch)}
         
         {/* {renderFormFields(grvFields, handleChange, formData, "", null, setFormData, handleSearch)} */}
         <ButtonContainer

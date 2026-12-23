@@ -34,7 +34,7 @@ public interface MaterialMasterRepository extends JpaRepository<MaterialMaster, 
            "LIMIT 20",
            nativeQuery = true)
    List<Object[]> searchMaterialsForDropdown(@Param("keyword") String keyword);
-
+ List<MaterialMaster> findByCategoryIgnoreCase(String category);
    @Query(value = "SELECT m.material_code, m.description, m.category, m.sub_category, m.uom, m.unit_price, m.currency , m.indigenous_or_imported " +
            "FROM material_master m " +
            "WHERE (LOWER(m.material_code) LIKE LOWER(CONCAT('%', :keyword, '%')) " +

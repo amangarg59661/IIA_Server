@@ -36,7 +36,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import com.astro.util.CommonUtils;
-
+import org.springframework.beans.*;
 import javax.transaction.Transactional;
 
 import com.astro.service.InventoryModule.AssetMasterService;
@@ -161,21 +161,70 @@ public List<AssetMasterReportDto> getPersonalInventory(String userId, String rol
                         AppConstant.ERROR_TYPE_RESOURCE,
                         "Asset not found with ID: " + request.getAssetId())));
 
+    //     ModelMapper mapper = new ModelMapper();
+    //     mapper.map(request, existingAsset);
+        
+    //     // Convert end of life string to LocalDate
+    //     if (request.getEndOfLife() != null && !request.getEndOfLife().trim().isEmpty()) {
+    //         existingAsset.setEndOfLife(CommonUtils.convertIsoDateStringToDateObject(request.getEndOfLife()));
+    //     }else{
+    //         existingAsset.setEndOfLife(null);
+    //     }
+        
+    //     existingAsset.setUpdatedDate(LocalDateTime.now());
+    //     existingAsset.setDepriciationRate(request.getDepriciationRate());
+        
+    //     assetMasterRepository.save(existingAsset);
+    //     return existingAsset.getAssetId().toString();
+    // }
+            // Apply the request to a copy, not to the database entity
+        AssetMasterEntity updated = new AssetMasterEntity();
+        BeanUtils.copyProperties(existingAsset, updated);
+
         ModelMapper mapper = new ModelMapper();
-        mapper.map(request, existingAsset);
-        
-        // Convert end of life string to LocalDate
+        mapper.getConfiguration().setSkipNullEnabled(true);
+        mapper.map(request, updated);
+
         if (request.getEndOfLife() != null && !request.getEndOfLife().trim().isEmpty()) {
-            existingAsset.setEndOfLife(CommonUtils.convertIsoDateStringToDateObject(request.getEndOfLife()));
-        }else{
-            existingAsset.setEndOfLife(null);
+            updated.setEndOfLife(CommonUtils.convertIsoDateStringToDateObject(request.getEndOfLife()));
+        } else {
+            updated.setEndOfLife(null);
         }
-        
+
+        // These must never come from the UI
+        updated.setAssetCode(existingAsset.getAssetCode());
+        updated.setCreatedBy(existingAsset.getCreatedBy());
+        updated.setCreateDate(existingAsset.getCreateDate());
+        updated.setUpdatedDate(existingAsset.getUpdatedDate());
+
+        if (!hasChanges(existingAsset, updated)) {
+            return existingAsset.getAssetId().toString(); // no database write
+        }
+
+        BeanUtils.copyProperties(updated, existingAsset);
         existingAsset.setUpdatedDate(LocalDateTime.now());
-        existingAsset.setDepriciationRate(request.getDepriciationRate());
-        
         assetMasterRepository.save(existingAsset);
         return existingAsset.getAssetId().toString();
+    }
+
+    private boolean hasChanges(Object before, Object after) {
+        BeanWrapper a = new BeanWrapperImpl(before);
+        BeanWrapper b = new BeanWrapperImpl(after);
+
+        for (java.beans.PropertyDescriptor p : a.getPropertyDescriptors()) {
+            if (p.getReadMethod() == null || p.getWriteMethod() == null) continue;
+
+            Object x = a.getPropertyValue(p.getName());
+            Object y = b.getPropertyValue(p.getName());
+            if ("".equals(x)) x = null;
+            if ("".equals(y)) y = null;
+
+            boolean same = (x instanceof BigDecimal && y instanceof BigDecimal)
+                    ? ((BigDecimal) x).compareTo((BigDecimal) y) == 0   // 10 equals 10.00
+                    : Objects.equals(x, y);
+            if (!same) return true;
+        }
+        return false;
     }
 @Override
 @Transactional

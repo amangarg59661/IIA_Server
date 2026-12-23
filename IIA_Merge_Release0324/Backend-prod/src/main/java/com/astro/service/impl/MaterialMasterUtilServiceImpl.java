@@ -17,9 +17,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
+import java.math.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -47,6 +46,7 @@ public class MaterialMasterUtilServiceImpl implements MaterialMasterUtilService 
 
     @Override
     public MaterialMasterUtilResponseDto createMaterial(MaterialMasterUtilRequestDto dto) {
+        checkDuplicateMaterial(dto, null);
         MaterialMasterUtil material = new MaterialMasterUtil();
 
        // Integer maxNumber = materialMasterUtilRepository.findMaxMaterialNumber();
@@ -114,7 +114,68 @@ public class MaterialMasterUtilServiceImpl implements MaterialMasterUtilService 
                     "Error while uploading files."));
         }
     }
+private void checkDuplicateMaterial(MaterialMasterUtilRequestDto dto, String currentCode) {
+        List<String> requested = duplicateKey(
+                dto.getCategory(), dto.getSubCategory(), dto.getDescription(),
+                dto.getBriefDescription(), dto.getUom(), dto.getUnitPrice(),
+                dto.getCurrency(), dto.getEstimatedPriceWithCcy(),
+                dto.getIndigenousOrImported(), dto.getAsset_Flag());
 
+        for (MaterialMaster m : materialMasterRepository.findByCategoryIgnoreCase(dto.getCategory())) {
+            if (m.getMaterialCode().equals(currentCode)) {
+                continue;
+            }
+            List<String> existing = duplicateKey(
+                    m.getCategory(), m.getSubCategory(), m.getDescription(),
+                    m.getBriefDescription(), m.getUom(), m.getUnitPrice(),
+                    m.getCurrency(), m.getEstimatedPriceWithCcy(),
+                    m.getIndigenousOrImported(), m.getAssetFlag());
+            if (requested.equals(existing)) {
+                String activeStatus = m.getStatusOfMaterialActiveOrDeactive();
+                boolean inactive = activeStatus != null && activeStatus.trim().equalsIgnoreCase("Deactive");
+                throwDuplicate("Material already exists with code " + m.getMaterialCode()
+                        + (inactive ? " but it is inactive." : "."));
+            }
+        }
+
+        for (MaterialMasterUtil m : materialMasterUtilRepository.findByCategoryIgnoreCase(dto.getCategory())) {
+            if (m.getMaterialCode().equals(currentCode)
+                    || m.getApprovalStatus() == MaterialMasterUtil.ApprovalStatus.REJECTED) {
+                continue;
+            }
+            List<String> existing = duplicateKey(
+                    m.getCategory(), m.getSubCategory(), m.getDescription(),
+                    m.getBriefDescription(), m.getUom(), m.getUnitPrice(),
+                    m.getCurrency(), m.getEstimatedPriceWithCcy(),
+                    m.getIndigenousOrImported(), m.getAssetFlag());
+            if (requested.equals(existing)) {
+                throwDuplicate("Material is already submitted with code " + m.getMaterialCode()
+                        + " and is awaiting action.");
+            }
+        }
+    }
+
+    private List<String> duplicateKey(Object... values) {
+        return Arrays.stream(values).map(this::normalize).collect(Collectors.toList());
+    }
+
+    private String normalize(Object value) {
+        if (value == null) {
+            return "";
+        }
+        if (value instanceof BigDecimal) {
+            return ((BigDecimal) value).setScale(2, RoundingMode.HALF_UP).toPlainString();
+        }
+        return value.toString().trim().replaceAll("\\s+", " ").toLowerCase();
+    }
+
+    private void throwDuplicate(String message) {
+        throw new InvalidInputException(new ErrorDetails(
+                AppConstant.ERROR_CODE_RESOURCE,
+                AppConstant.ERROR_TYPE_CODE_VALIDATION,
+                AppConstant.ERROR_TYPE_VALIDATION,
+                message));
+    }
 
     @Override
     public List<MaterialMasterUtilResponseDto> getAllAwaitingApprovalMaterials() {
@@ -154,6 +215,7 @@ public class MaterialMasterUtilServiceImpl implements MaterialMasterUtilService 
         response.setUpdatedDate(material.getUpdatedDate());
         // Added by Aman 
         response.setAsset_Flag(material.getAssetFlag());
+        response.setUpdateFlag(material.getUpdateFlag());
         // End
 
         return response;
@@ -399,7 +461,7 @@ private void saveMaterialTracking(String materialCode, String status, String act
             material.setMaterialCode(approved.getMaterialCode());
             material.setCreatedBy(dto.getCreatedBy());
         }
-
+checkDuplicateMaterial(dto, materialCode);
         System.out.println("SubCa:"+ dto.getSubCategory());
         material.setCategory(dto.getCategory());
         material.setSubCategory(dto.getSubCategory());
@@ -479,6 +541,8 @@ private void saveMaterialTracking(String materialCode, String status, String act
         response.setUpdatedBy(material.getUpdatedBy());
         response.setCreatedDate(material.getCreatedDate());
         response.setUpdatedDate(material.getUpdatedDate());
+        response.setAsset_Flag(material.getAssetFlag());
+        response.setUpdateFlag(material.getUpdateFlag());
 
         response.setStatus(String.valueOf(material.getApprovalStatus()));
    //     response.setMaterialFile(material.getUploadImageName());

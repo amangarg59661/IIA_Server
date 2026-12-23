@@ -17,4 +17,5 @@ public interface MaterialMasterUtilRepository extends JpaRepository<MaterialMast
     Integer findMaxMaterialNumber();
 
     Optional<MaterialMasterUtil> findByMaterialCode(String materialCode);
+     List<MaterialMasterUtil> findByCategoryIgnoreCase(String category);
 }

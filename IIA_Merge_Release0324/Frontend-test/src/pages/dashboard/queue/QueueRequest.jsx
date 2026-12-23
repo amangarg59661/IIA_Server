@@ -101,7 +101,7 @@ const MaterialDetailModal = ({ visible, setVisible, materialData }) => {
               {materialData.asset_Flag ? "Yes" : "No"}
             </Descriptions.Item>
             <Descriptions.Item label = "Updated/Created" span = {2}>
-              {materialData.update_Flag ? "Updated" : "Created"}
+              {materialData.updateFlag ? "Updated" : "Created"}
             </Descriptions.Item>
         {/* End */}
 
