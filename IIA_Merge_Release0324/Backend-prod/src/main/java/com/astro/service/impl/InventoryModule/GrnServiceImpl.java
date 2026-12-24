@@ -1303,7 +1303,7 @@ for (Map.Entry<String, BigDecimal> entry : qtyByMaterialCode.entrySet()) {
     mat.setExchangeRate(exchangeRate != null ? exchangeRate : BigDecimal.ONE);
     mat.setGst(gst);
     mat.setQuantity(totalQty);
-    mat.setAmount(totalQty.multiply(gprn.getUnitPrice()));
+    mat.setAmount(totalQty.multiply(gprn.getUnitPrice() ));
 
     mergedMaterials.add(mat);
 }
@@ -1317,7 +1317,13 @@ dto.setMaterialsList(mergedMaterials);
                     BigDecimal ExchangeRate =m.getExchangeRate() != null ? m.getExchangeRate() : BigDecimal.ZERO;
                     BigDecimal gst = m.getGst() != null ? m.getGst() : BigDecimal.ZERO;
                     BigDecimal gstAmount = amount.multiply(gst).divide(BigDecimal.valueOf(100));
-                    return amount.multiply(ExchangeRate).add(gstAmount);
+                    if (ExchangeRate != null || ExchangeRate.compareTo(BigDecimal.ZERO) != 0) {
+                        return amount.multiply(ExchangeRate).add(gstAmount);
+                    }
+                    else {
+                        return amount.add(gstAmount);
+                    }
+                    
                 })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 

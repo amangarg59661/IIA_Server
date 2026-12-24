@@ -95,7 +95,7 @@ const ProjectBudgetDisplay = ({ projectCode, indentAmount }) => {
                 </Col>
                 <Col xs={24} sm={8}>
                     <Statistic
-                        title="Budget Used (POs Created)"
+                        title="Budget Used"
                         value={usedAmount}
                         precision={2}
                         prefix="₹"

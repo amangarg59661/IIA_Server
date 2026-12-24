@@ -186,6 +186,7 @@ const storePurchaseRoutes = (
     <Route path="/procurement/tender/request" element={<Tender />} />
     <Route path="/procurement/tender/evaluation" element={<TenderEvaluator />} />
     <Route path="/procurement/tender/gem" element={<TenderEvaluatorGem />} />
+    <Route path="/procurement/indent/creation" element={<Indent1 />} />
     <Route path="/procurement/tender/Quotations" element={<Quotations />} />
     <Route path="/procurement/tender-evaluation" element={<TenderEvaluationPage />} />
     <Route path="/inventory/goodsReceipt" element={<Grn />} />
@@ -208,6 +209,7 @@ const storePersonRoutes = (
     <Route path="/inventory/goodsInspection" element={<GoodsInspection />} />
     <Route path="/inventory/goodsReturn" element={<Grv />} />
     <Route path="/inventory/goodsReceipt" element={<Grn />} />
+    <Route path="/procurement/indent/creation" element={<Indent1 />} />
     {/* <Route path="/inventory/goodsIssue" element={<Isn />} /> */}
     <Route path="/inventory/assetMaster" element={<Asset />} />
     <Route path="/inventory/goodsTransfer" element={<Form17 />} />
@@ -230,6 +232,7 @@ const purchasePersonnelRoutes = (
     <Route path="/procurement/tender/request" element={<Tender />} />
     <Route path="/procurement/tender/evaluation" element={<TenderEvaluator />} />
     <Route path="/procurement/tender/gem" element={<TenderEvaluatorGem />} />
+    <Route path="/procurement/indent/creation" element={<Indent1 />} />
     <Route path="/procurement/tender/Quotations" element={<Quotations />} />
     <Route path="/procurement/cancellation/approval" element={<CancellationApprovalPage />} />
     <Route path="/procurement/tender-evaluation" element={<TenderEvaluationPage />} />
@@ -249,6 +252,7 @@ const committeeMemberRoutes = (
 const directorRoutes = (
   <>
     <Route path="/procurement/tender/evaluation" element={<TenderEvaluator />} />
+    <Route path="/procurement/indent/creation" element={<Indent1 />} />
   </>
 );
 const tenderCreatorRoutes = (
@@ -280,6 +284,10 @@ const soCreatorRoutes = (
 
   </>
 );
+const reportingOfficerRoutes = (
+  <>
+    <Route path="/procurement/indent/creation" element={<Indent1 />} />
+    </>)
 
 // ✅ ADMIN PANEL ONLY ROUTES - Restricted routes for Admin role
 const adminRoutes = (
@@ -335,6 +343,14 @@ const generateRoutes = (roleName) => {
     case "Committee Chairman":
       console.log("➡ using committeeMemberRoutes (Chairman)");
       return committeeMemberRoutes;
+    case "Reporting Officer":
+    case "Administrative Officer":
+    case "Project Head":
+    case "Computer Committee Chairman":
+    case "Engineer In-Charge":
+    case "Professor In-Charge":
+      console.log("➡ using reportingOfficerRoutes");
+      return reportingOfficerRoutes;
     case "Director":
       console.log("➡ using directorRoutes");
       return directorRoutes;

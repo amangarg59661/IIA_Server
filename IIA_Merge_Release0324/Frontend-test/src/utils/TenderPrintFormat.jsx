@@ -17,8 +17,14 @@ const getNextDay = (str) => {
   const [day, month, year] = str.split("/").map(Number);
   return new Date(year, month - 1, day + 1).toLocaleDateString("en-GB");
 };
-  const parseFileNames = (fileString) =>
-    fileString ? fileString.split(",").map(f => f.trim()) : [];
+  // const parseFileNames = (fileString) =>
+  //   fileString ? fileString.split(",").map(f => f.trim()) : [];
+  const parseFileNames = (files) => {
+    if (Array.isArray(files)) return files.filter(Boolean);
+    if (typeof files !== "string" || !files) return [];
+    if (files.startsWith("data:")) return [files];
+    return files.split(",").map((f) => f.trim()).filter(Boolean);
+  };
 
    const renderDownloadLinks = (fileNames) => {
     if (!Array.isArray(fileNames) || fileNames.length === 0) {
@@ -38,10 +44,29 @@ const getNextDay = (str) => {
 
     return (
       <div className="flex flex-col gap-1">
-        {fileNames.map((fileName, index) => {
+        {/* {fileNames.map((fileName, index) => {
           const encodedFileName = encodeURIComponent(fileName.trim());
           // const url = `http://localhost:8081/astro-service/file/download/Tender/${encodedFileName}`;
           const url = `/file/download/Tender/${encodedFileName}`;
+          return (
+            <a
+              key={index}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-600 underline break-all"
+            >
+              {url}
+            </a>
+          );
+        })} */}
+                {fileNames.map((fileName, index) => {
+          // newly uploaded files are base64 content, not saved file names
+          if (fileName.startsWith("data:") || fileName.length > 255) {
+            return <span key={index}>Attachment {index + 1}</span>;
+          }
+
+          const url = `/file/download/Tender/${encodeURIComponent(fileName.trim())}`;
           return (
             <a
               key={index}

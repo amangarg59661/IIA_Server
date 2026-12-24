@@ -3,7 +3,7 @@
         import React, { useEffect, useRef, useState } from 'react'
         import { useSelector, useDispatch } from 'react-redux'
         import { fetchMasters } from '../../../store/slice/masterSlice'
-        import { HistoryOutlined } from '@ant-design/icons'
+        import { HistoryOutlined , ArrowLeftOutlined} from '@ant-design/icons'
         import Heading from '../../../components/DKG_Heading'
         import { renderFormFields } from '../../../utils/CommonFunctions'
         import CustomForm from '../../../components/DKG_CustomForm'
@@ -708,7 +708,7 @@ const fetchBudgetCodesByProject = async (projectCode) => {
         ? 'BANGLORE'
         : (employeeData?.location || '');
                             // Auto-fill all employee-related fields from employee table
-                            setFormData(prev => ({
+                            setFormData(prev => prev.indentId ? prev : ({
                                 ...prev,
                                 indentorName: employeeData.employeeName || '',
                                 indentorDepartment: employeeData.departmentName || '',
@@ -2114,7 +2114,7 @@ const fetchBudgetCodesByProject = async (projectCode) => {
                 if (indentId) {
                     handleSearch(indentId);
                 }
-            }, [indentId]);
+            }, [indentId, location.key]);
     
             const onFinish = async () => {
                 // Bug Fix 1 & 2: Check if indent can be edited
@@ -2470,6 +2470,15 @@ const fetchBudgetCodesByProject = async (projectCode) => {
     
             return (
                 <Card className='a4-container' ref={printRef}>
+                     {location.state?.showBack && (
+        <Button
+            icon={<ArrowLeftOutlined />}
+            onClick={() => navigate(-1)}
+            style={{ marginBottom: '12px' }}
+        >
+            Back
+        </Button>
+    )}
                     <Heading title="Indent Creation" />
     
                     {/* Bug Fix: Show lock status, approval status, and version information */}

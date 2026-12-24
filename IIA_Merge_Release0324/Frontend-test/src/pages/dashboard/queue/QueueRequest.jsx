@@ -459,6 +459,7 @@ const handleReassign = async () => {
       .then(() => {
         message.success("Indent assigned successfully");
         setSelectedEmployee(null);
+        refetchData?.();
       })
       .catch(() => {
         message.error("Failed to assign indent");
