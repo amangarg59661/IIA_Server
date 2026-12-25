@@ -1441,12 +1441,42 @@ const QueueModal = ({
                             )}
 
                             <Divider orientation="left" plain>
-                              Material Requirements
+                            {indent.indentType === "job" ? "Job / Service Requirements" : "Material Requirements"}
+
+                              {/* Material Requirements */}
                             </Divider>
 
-                            {indent.materialDetails?.length > 0 ? (
+                            {/* {indent.materialDetails?.length > 0 ? (
                               <Table
-                                dataSource={indent.materialDetails}
+                                dataSource={indent.materialDetails} */}
+                                {indent.indentType === "job" ? (
+  <Table
+    dataSource={indent.jobDetails || []}
+    pagination={false}
+    bordered
+    size="small"
+    rowKey="jobCode"
+    scroll={{ x: "max-content" }}
+    columns={[
+      { title: "Job Code", dataIndex: "jobCode" },
+      { title: "Job Description", dataIndex: "jobDescription" },
+      { title: "Category", dataIndex: "category" },
+      { title: "Sub Category", dataIndex: "subCategory" },
+      { title: "Brief Description", dataIndex: "briefDescription" },
+      { title: "Quantity", dataIndex: "quantity", align: "right" },
+      { title: "UOM", dataIndex: "uom" },
+      { title: "Estimated Price", dataIndex: "estimatedPrice", align: "right", render: (v) => v?.toFixed(2) ?? "N/A" },
+      { title: "Currency", dataIndex: "currency" },
+      { title: "Conversion Rate", dataIndex: "conversionRate", render: (v) => v ?? "N/A" },
+      { title: "Total Price", dataIndex: "totalPrice", align: "right", render: (v) => v?.toFixed(2) ?? "N/A" },
+      { title: "Budget Code", dataIndex: "budgetCode" },
+      { title: "Mode Of Procurement", dataIndex: "modeOfProcurement" },
+      { title: "Vendor Names", dataIndex: "vendorNames", render: (v) => v?.join(", ") || "N/A" },
+    ]}
+  />
+) : indent.materialDetails?.length > 0 ? (
+  <Table
+    dataSource={indent.materialDetails}
                                 pagination={false}
                                 bordered
                                 size="small"
