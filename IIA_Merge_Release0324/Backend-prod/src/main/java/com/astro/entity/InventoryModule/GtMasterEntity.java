@@ -45,8 +45,10 @@ public class GtMasterEntity {
     @Column(name = "receiver_location_id", nullable = false)
     private String receiverLocationId;
 
-    @Column(name = "receiver_custodian_id", nullable = false, length = 64)
+    @Column(name = "receiver_custodian_id", nullable = true, length = 64)
     private Integer receiverCustodianId;
+        @Column(name = "is_return_to_store")
+    private Boolean isReturnToStore = false;
 
     // User field was "createdate": map to that column while keeping Java-friendly name
     @Column(name = "create_date", nullable = false, updatable = false)

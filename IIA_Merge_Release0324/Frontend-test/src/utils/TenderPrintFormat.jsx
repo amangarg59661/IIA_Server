@@ -2,31 +2,71 @@ import React, { forwardRef } from "react";
 import logo from "../assets/images/iia-logo.png";
 
 const TenderPrintFormat = forwardRef(({ data = {} }, ref) => {
-  const materials = data.materialDetails || [];
-  const parseFileNames = (fileString) =>
-    fileString ? fileString.split(",").map(f => f.trim()) : [];
+  // const materials = data.materialDetails || [];
+  const materials = (data.indentResponseDTO || []).flatMap((indent) => [
+  ...(indent.materialDetails || []),
+  ...(indent.jobDetails || []),
+]);
+const vendors = [
+  ...new Set(
+    materials.flatMap((item) => [item.vendorNames || []].flat()).filter(Boolean)
+  ),
+];
+const getNextDay = (str) => {
+  if (!str) return "";
+  const [day, month, year] = str.split("/").map(Number);
+  return new Date(year, month - 1, day + 1).toLocaleDateString("en-GB");
+};
+  // const parseFileNames = (fileString) =>
+  //   fileString ? fileString.split(",").map(f => f.trim()) : [];
+  const parseFileNames = (files) => {
+    if (Array.isArray(files)) return files.filter(Boolean);
+    if (typeof files !== "string" || !files) return [];
+    if (files.startsWith("data:")) return [files];
+    return files.split(",").map((f) => f.trim()).filter(Boolean);
+  };
 
    const renderDownloadLinks = (fileNames) => {
     if (!Array.isArray(fileNames) || fileNames.length === 0) {
       return <span>Not Attached</span>;
     }
 
-    const rawVendor = data.vendorNames; // e.g. "9060087-CITO INFOTECH PVT LTD"
+//     const rawVendor = data.vendorNames; // e.g. "9060087-CITO INFOTECH PVT LTD"
 
-const [vendorId, vendorName] = rawVendor
-  ? rawVendor.split("-")
-  : ["", ""];
-  const vendorDetails = {
-  label: "Vendor Name",
-  value: vendorName,
-  id: vendorId
-};
+// const [vendorId, vendorName] = rawVendor
+//   ? rawVendor.split("-")
+//   : ["", ""];
+//   const vendorDetails = {
+//   label: "Vendor Name",
+//   value: vendorName,
+//   id: vendorId
+// };
 
     return (
       <div className="flex flex-col gap-1">
-        {fileNames.map((fileName, index) => {
+        {/* {fileNames.map((fileName, index) => {
           const encodedFileName = encodeURIComponent(fileName.trim());
-          const url = `http://localhost:8081/astro-service/file/download/Tender/${encodedFileName}`;
+          // const url = `http://localhost:8081/astro-service/file/download/Tender/${encodedFileName}`;
+          const url = `/file/download/Tender/${encodedFileName}`;
+          return (
+            <a
+              key={index}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-600 underline break-all"
+            >
+              {url}
+            </a>
+          );
+        })} */}
+                {fileNames.map((fileName, index) => {
+          // newly uploaded files are base64 content, not saved file names
+          if (fileName.startsWith("data:") || fileName.length > 255) {
+            return <span key={index}>Attachment {index + 1}</span>;
+          }
+
+          const url = `/file/download/Tender/${encodeURIComponent(fileName.trim())}`;
           return (
             <a
               key={index}
@@ -97,15 +137,26 @@ const [vendorId, vendorName] = rawVendor
       {/* Tender Info */}
       <div className="flex justify-between mb-2">
         <div><strong>Tender Enquiry No.:</strong> {data.tenderId || "__________"}</div>
-        <div><strong>Dated:</strong> {data.tenderDate || "__________"}</div>
+        {/* <div><strong>Dated:</strong> {data.tenderDate || "__________"}</div> */}
+        <div>
+  <strong>Dated:</strong>{" "}
+  {data.createdDate
+    ? new Date(data.createdDate).toLocaleDateString("en-GB")
+    : "__________"}
+</div>
       </div>
 
       {/* Vendor */}
-      <div className="mb-4">
+      {/* <div className="mb-4">
         <strong>M/s {data.vendorNames}</strong><br />
         {data.vendorAddress1 || "____________________"}<br />
         {data.vendorAddress2 || "____________________"}
-      </div>
+      </div> */}
+      <div className="mb-4">
+  <strong>M/s {vendors.length ? vendors.join(", ") : "____________________"}</strong><br />
+  {data.vendorAddress1 || "____________________"}<br />
+  {data.vendorAddress2 || "____________________"}
+</div>
 
       {/* Tender Details Table */}
       <table className="w-full table-fixed border border-black border-collapse mb-5">
@@ -124,7 +175,8 @@ const [vendorId, vendorName] = rawVendor
       ["Tender Start Date", data.openingDate || ""],
       ["Pre-bid Meeting Time, Date & Place", data.preBidMeetingDate || ""],
       ["Tender End Date", data.closingDate || ""],
-      ["Tender Opening Date", data.openingDate || ""],
+      // ["Tender Opening Date", data.openingDate || ""],
+      ["Tender Opening Date", getNextDay(data.closingDate)],
       ["Tender Offer Validity (From Tender End Date)",
         (() => {
           const parseDate = (str) => {
@@ -144,7 +196,12 @@ const [vendorId, vendorName] = rawVendor
       ],["Buyer Email", "purchase@iiap.res.in"],
       ["Type of Tender", data.bidType === "Double" ? "Two Bid System" : "Single Bid System"],
       ["Time allowed for technical clarifications", "2 Days"],
-      ["Estimated Tender Value (₹)", `₹ ${data.totalPrice || "Indent Total Value"}`],
+      ["Estimated Tender Value (₹)",
+  data.totalTenderValue != null
+    ? `₹ ${Number(data.totalTenderValue).toFixed(2)}`
+    : ""
+],
+      // ["Estimated Tender Value (₹)", `₹ ${data.totalPrice || "Indent Total Value"}`],
       ["Evaluation Method", data.evaluationMethod || "1) Item value wise evaluation (or) 2) Total value wise evaluation"],
       ["Consignee and Address", data.consignes || ""],
     ].map(([label, value], idx) => {
@@ -212,7 +269,10 @@ const [vendorId, vendorName] = rawVendor
             {(materials.length > 0 ? materials : Array(3).fill({})).map((item, index) => (
               <tr key={index}>
                 <td className="border border-black px-2 py-1">{index + 1}</td>
-                <td className="border border-black px-2 py-1">{item.materialDescription || ""}</td>
+                <td className="border border-black px-2 py-1">
+  {item.materialDescription || item.jobDescription || ""}
+</td>
+                {/* <td className="border border-black px-2 py-1">{item.materialDescription || ""}</td> */}
                 <td className="border border-black px-2 py-1">{item.quantity || ""}</td>
                 <td className="border border-black px-2 py-1">{item.uom || ""}</td>
               </tr>
@@ -231,12 +291,18 @@ const [vendorId, vendorName] = rawVendor
 <div className="border border-black p-4 text-[13px]">
   <div className="space-y-2">
     {[
-      ["1.", "Technical Specifications/ RFP", "multiple docs & if applicable", data.uploadTenderDocumentsFileName],
-      ["2.", "Bid Security Declaration Format", "if applicable", data.bidSecurityDeclarationFile],
-      ["3.", "Buyback Details", "if applicable", data.uploadBuyBackDetails], // Optional
-      ["4.", "MII Local Content Declaration Format", "if applicable", data.miiStatusDeclarationFileName],
-      ["5.", "Country of Origin Format", "", data.uploadCountryOfOrigin], // Optional
-      ["6.", "General Terms & Conditions", "", data.uploadGeneralTermsAndConditionsFileName],
+      ["1.", "Technical Specifications/ RFP", "multiple docs & if applicable", data.uploadTenderDocuments],
+["2.", "Bid Security Declaration Format", "if applicable", data.bidSecurityDeclarationFileName],
+["3.", "Buyback Details", "if applicable", data.uploadBuyBackFileNames],
+["4.", "MII Local Content Declaration Format", "if applicable", data.mllStatusDeclarationFileName],
+["5.", "Country of Origin Format", "", data.uploadCountryOfOrigin],
+["6.", "General Terms & Conditions", "", data.uploadGeneralTermsAndConditions],
+      // ["1.", "Technical Specifications/ RFP", "multiple docs & if applicable", data.uploadTenderDocumentsFileName],
+      // ["2.", "Bid Security Declaration Format", "if applicable", data.bidSecurityDeclarationFile],
+      // ["3.", "Buyback Details", "if applicable", data.uploadBuyBackDetails], // Optional
+      // ["4.", "MII Local Content Declaration Format", "if applicable", data.miiStatusDeclarationFileName],
+      // ["5.", "Country of Origin Format", "", data.uploadCountryOfOrigin], // Optional
+      // ["6.", "General Terms & Conditions", "", data.uploadGeneralTermsAndConditionsFileName],
     ].map(([no, title, note, files], i) => (
       <div key={i} className="flex justify-between items-start">
         <div>

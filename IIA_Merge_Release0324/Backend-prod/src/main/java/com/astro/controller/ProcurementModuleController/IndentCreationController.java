@@ -28,6 +28,10 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import com.astro.dto.workflow.MaterialPurchaseHistoryDTO;
 
 
 import java.io.IOException;
@@ -263,9 +267,13 @@ public ResponseEntity<Object> getUserDrafts(@RequestParam Integer userId) {
 }
 
     @GetMapping("/material/purchase-history/{materialCode}")
-    public ResponseEntity<Object> getMaterialPurchaseHistory(@PathVariable String materialCode) {
-        List<com.astro.dto.workflow.MaterialPurchaseHistoryDTO> purchaseHistory =
-                indentCreationService.getMaterialPurchaseHistory(materialCode);
+    // public ResponseEntity<Object> getMaterialPurchaseHistory(@PathVariable String materialCode) {
+        // List<com.astro.dto.workflow.MaterialPurchaseHistoryDTO> purchaseHistory =
+        //         indentCreationService.getMaterialPurchaseHistory(materialCode);
+         public ResponseEntity<Object> getMaterialPurchaseHistory(
+            @PathVariable String materialCode,
+            @PageableDefault(size = 10) Pageable pageable) {
+        Page<MaterialPurchaseHistoryDTO> purchaseHistory = indentCreationService.getMaterialPurchaseHistory(materialCode, pageable);
         return new ResponseEntity<>(ResponseBuilder.getSuccessResponse(purchaseHistory), HttpStatus.OK);
     }
 

@@ -428,7 +428,7 @@ public PurchaseOrderResponseDTO updatePurchaseOrder(String poId, PurchaseOrderRe
     for (WorkflowTransition wt : pendingTransitions) {
         wt.setStatus("SUPERSEDED");
         wt.setNextAction(null);
-        wt.setRemarks("Superseded by new version: " + extractBasePoId(old.getPoId()) + "/" + (old.getPoVersion() + 1));
+        // wt.setRemarks("Superseded by new version: " + extractBasePoId(old.getPoId()) + "/" + (old.getPoVersion() + 1));
         workflowTransitionRepository.save(wt);
     }
 

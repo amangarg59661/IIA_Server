@@ -10,6 +10,7 @@ import com.astro.dto.workflow.InventoryModule.EligibleSoDto;
 import com.astro.entity.ProcurementModule.ServiceOrderMaterial;
 import com.astro.dto.workflow.InventoryModule.SoInspectionInfoDto;
 import com.astro.entity.InventoryModule.ServiceInspectionMaster;
+import com.astro.entity.WorkflowTransition;
 import com.astro.entity.PaymentVoucherJobs;
 import com.astro.entity.InventoryModule.ServiceInspectionMaterialDtl;
 import com.astro.entity.PaymentVoucher;
@@ -378,16 +379,83 @@ d.setJobDescription(line.getJobDescription());
         saveMaterialLines(inspectionProcessId, materials);
     }
 
-    @Override
-    public ServiceInspectionDto getServiceInspectionDtls(String inspectionProcessId) {
-        ServiceInspectionMaster master = serviceInspectionRepository.findById(inspectionProcessId)
-                .orElseThrow(() -> new RuntimeException("Service Inspection not found: " + inspectionProcessId));
+    // add imports: com.astro.entity.WorkflowTransition
 
-        List<ServiceInspectionMaterialDtl> lines =
-                serviceInspectionMaterialDtlRepository.findByInspectionProcessId(inspectionProcessId);
+@Override
+public ServiceInspectionDto getServiceInspectionDtls(String inspectionProcessId) {
+    ServiceInspectionMaster master = serviceInspectionRepository.findById(inspectionProcessId)
+            .orElseThrow(() -> new RuntimeException("Service Inspection not found: " + inspectionProcessId));
 
-        return toDto(master, lines);
+    ServiceInspectionDto dto = toDto(master,
+            serviceInspectionMaterialDtlRepository.findByInspectionProcessId(inspectionProcessId));
+    applyWorkflowStatus(dto, inspectionProcessId);
+    return dto;
+}
+
+private void applyWorkflowStatus(ServiceInspectionDto dto, String requestId) {
+    List<WorkflowTransition> wts = workflowTransitionRepository.findByRequestId(requestId);
+    if (wts == null || wts.isEmpty()) {   // draft, never submitted
+        dto.setIsEditable(true);
+        dto.setIsFullyApproved(false);
+        dto.setApprovalLevel(0);
+        dto.setTotalApprovalLevels(0);
+        return;
     }
+
+    WorkflowTransition last = wts.stream()
+            .max(Comparator.comparing(WorkflowTransition::getWorkflowTransitionId))
+            .get();
+    WorkflowTransition pending = wts.stream()
+            .filter(w -> "Pending".equalsIgnoreCase(w.getNextAction()))
+            .reduce((a, b) -> b)
+            .orElse(null);
+
+    int done = (int) wts.stream()
+            .filter(w -> "Completed".equalsIgnoreCase(w.getNextAction()))
+            .count();
+
+    boolean rejected = "Rejected".equalsIgnoreCase(last.getAction())
+            || "Rejected".equalsIgnoreCase(last.getNextAction());
+    boolean approved = !rejected
+            && "Completed".equalsIgnoreCase(last.getStatus())
+            && (last.getNextRole() == null || last.getNextRole().isEmpty());
+
+    int total = done;
+    if (!approved && !rejected && pending != null) {
+        long upcoming = workflowService.getFutureApprovers(requestId).stream()
+                .filter(f -> "Upcoming".equals(f.getStatus()))
+                .count();
+        total = (int) (done + 1 + upcoming);
+        dto.setPendingWith(pending.getNextRole());
+    }
+
+    if (rejected) {
+        dto.setCurrentStatus("REJECTED");
+    } else if (approved) {
+        dto.setCurrentStatus("APPROVED");
+    } else if (pending != null && "Change requested".equalsIgnoreCase(pending.getAction())) {
+        dto.setCurrentStatus("CHANGE_REQUESTED");
+    } else {
+        dto.setCurrentStatus("IN_PROGRESS");
+    }
+
+    dto.setApprovalLevel(done);
+    dto.setTotalApprovalLevels(total);
+    dto.setIsFullyApproved(approved);
+    dto.setIsEditable(!approved && !rejected);
+    dto.setApproverRemarks(last.getRemarks());
+}
+
+    // @Override
+    // public ServiceInspectionDto getServiceInspectionDtls(String inspectionProcessId) {
+    //     ServiceInspectionMaster master = serviceInspectionRepository.findById(inspectionProcessId)
+    //             .orElseThrow(() -> new RuntimeException("Service Inspection not found: " + inspectionProcessId));
+
+    //     List<ServiceInspectionMaterialDtl> lines =
+    //             serviceInspectionMaterialDtlRepository.findByInspectionProcessId(inspectionProcessId);
+
+    //     return toDto(master, lines);
+    // }
 
     @Override
     public List<String> getPendingServiceInspectionSoIds() {

@@ -18,6 +18,12 @@ public class ServiceInspectionDto {
     private Date inspectionDate;
     private String remarks;
     private String supportingDocBase64;
+        private Boolean isEditable;
+    private Boolean isFullyApproved;
+    private Integer approvalLevel;
+    private Integer totalApprovalLevels;
+    private String pendingWith;
+    private String approverRemarks;
 
     private List<ServiceInspectionMaterialLineDto> materials;
 }

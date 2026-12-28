@@ -58,6 +58,7 @@ public class PaymentVoucherServiceImpl implements PaymentVoucherService {
         voucher.setVendorInvoiceNumber(dto.getVendorInvoiceNumber());
         voucher.setVendorInvoiceDate(dto.getVendorInvoiceDate());
         voucher.setCurrency(dto.getCurrency());
+        voucher.setModeOfTransaction(dto.getModeOfTransaction());
         voucher.setExchangeRate(dto.getExchangeRate());
         voucher.setStatus(dto.getStatus());
         voucher.setRemarks(dto.getRemarks());

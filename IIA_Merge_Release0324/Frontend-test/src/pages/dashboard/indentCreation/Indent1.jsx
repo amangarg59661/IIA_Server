@@ -3,7 +3,7 @@
         import React, { useEffect, useRef, useState } from 'react'
         import { useSelector, useDispatch } from 'react-redux'
         import { fetchMasters } from '../../../store/slice/masterSlice'
-        import { HistoryOutlined } from '@ant-design/icons'
+        import { HistoryOutlined , ArrowLeftOutlined} from '@ant-design/icons'
         import Heading from '../../../components/DKG_Heading'
         import { renderFormFields } from '../../../utils/CommonFunctions'
         import CustomForm from '../../../components/DKG_CustomForm'
@@ -11,10 +11,12 @@
         import { useReactToPrint } from 'react-to-print'
         import axios from 'axios'
         import CustomModal from '../../../components/CustomModal'
+        import CustomSelect, { sortDocumentIds } from '../../../components/CustomSelect'
         import PurchaseHistoryModal from '../../../components/PurchaseHistoryModal'
         import IndentCancellationModal from '../../../components/IndentCancellationModal'
         import PrintFormate from '../../../utils/PrintFormate'
         import { useLocation } from "react-router-dom";
+        import QueueHistory from '../queue/QueueHistory'
         import { useNavigate } from "react-router-dom";
         import { useLOVValues } from '../../../hooks/useLOVValues';
     
@@ -110,7 +112,7 @@ const proprietaryLimitedDeclarationPoints = [
     
             console.log(employeeDepartment);
             const printRef = useRef();
-    
+    const [queueHistoryOpen, setQueueHistoryOpen] = useState(false);
             const [submitBtnLoading, setSubmitBtnLoading] = useState(false);
             const location = useLocation();
             const { indentId } = location.state || {};
@@ -325,7 +327,8 @@ const reasonDropdownLOV = reasonLOV
         : item.indentId,
     value: item.indentId
 }));
-                    setIndentIdDropdown(dropdownOptions);
+const sortedDropdownOptions = sortDocumentIds(dropdownOptions);
+                    setIndentIdDropdown(sortedDropdownOptions);
     
                     if (dropdownOptions.length === 0) {
                         message.warning("No indent IDs found.");
@@ -705,7 +708,7 @@ const fetchBudgetCodesByProject = async (projectCode) => {
         ? 'BANGLORE'
         : (employeeData?.location || '');
                             // Auto-fill all employee-related fields from employee table
-                            setFormData(prev => ({
+                            setFormData(prev => prev.indentId ? prev : ({
                                 ...prev,
                                 indentorName: employeeData.employeeName || '',
                                 indentorDepartment: employeeData.departmentName || '',
@@ -1320,7 +1323,7 @@ const fetchBudgetCodesByProject = async (projectCode) => {
                                         }}>
                                             <div>{displayText}</div>
                                             {/* Show pendingWith when IN_PROGRESS */}
-                                            {(status === 'IN_PROGRESS' || status === 'PENDING_APPROVAL') && pendingWith && (
+                                            {/* {(status === 'IN_PROGRESS' || status === 'PENDING_APPROVAL') && pendingWith && (
                                                 <div style={{
                                                     marginTop: '4px',
                                                     fontSize: '12px',
@@ -1328,7 +1331,27 @@ const fetchBudgetCodesByProject = async (projectCode) => {
                                                 }}>
                                                     Pending with: {pendingWith}
                                                 </div>
-                                            )}
+                                            )} */}
+                                            {/* Show pendingWith when IN_PROGRESS */}
+{(status === 'IN_PROGRESS' || status === 'PENDING_APPROVAL') && pendingWith && (
+    <Button
+        type="link"
+        size="small"
+        onClick={() => setQueueHistoryOpen(true)}
+        style={{
+            marginTop: '4px',
+            padding: 0,
+            height: 'auto',
+            fontSize: '12px',
+            color: '#faad14',
+            textDecoration: 'underline',
+            whiteSpace: 'normal',
+            textAlign: 'left'
+        }}
+    >
+        Pending with: {pendingWith}
+    </Button>
+)}
                                         </div>
                                     );
                                 }
@@ -2091,7 +2114,7 @@ const fetchBudgetCodesByProject = async (projectCode) => {
                 if (indentId) {
                     handleSearch(indentId);
                 }
-            }, [indentId]);
+            }, [indentId, location.key]);
     
             const onFinish = async () => {
                 // Bug Fix 1 & 2: Check if indent can be edited
@@ -2447,6 +2470,15 @@ const fetchBudgetCodesByProject = async (projectCode) => {
     
             return (
                 <Card className='a4-container' ref={printRef}>
+                     {location.state?.showBack && (
+        <Button
+            icon={<ArrowLeftOutlined />}
+            onClick={() => navigate(-1)}
+            style={{ marginBottom: '12px' }}
+        >
+            Back
+        </Button>
+    )}
                     <Heading title="Indent Creation" />
     
                     {/* Bug Fix: Show lock status, approval status, and version information */}
@@ -2613,6 +2645,11 @@ const fetchBudgetCodesByProject = async (projectCode) => {
                         requestedByName={userName}
                         onSuccess={handleCancellationSuccess}
                     />
+                    <QueueHistory
+    requestId={formData.indentId}
+    open={queueHistoryOpen}
+    onCancel={() => setQueueHistoryOpen(false)}
+/>
                  <Modal
     open={versionHistoryOpen}
     onCancel={() => setVersionHistoryOpen(false)}

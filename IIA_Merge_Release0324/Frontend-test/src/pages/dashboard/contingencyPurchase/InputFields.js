@@ -1081,6 +1081,7 @@ export const CpDetails =(formData = {}, lovData = {} , cpType = "material") => [
       name: "materialCategory",
       label: "Material Category",
       type: "select",
+      disabled: true,
       span: 2,
       options: (lovData.materialCategoryLOV || []).map(lov => ({
         label: lov.lovDisplayValue,
@@ -1091,6 +1092,7 @@ export const CpDetails =(formData = {}, lovData = {} , cpType = "material") => [
       name: "materialSubCategory",
       label: "Material Sub Category",
       type: "select",
+      disabled: true,
       span: 2,
       options: (lovData.materialSubCategoryLOV || []).map(lov => ({
         label: lov.lovDisplayValue,
@@ -1223,7 +1225,7 @@ export const CpDetails =(formData = {}, lovData = {} , cpType = "material") => [
   fieldList: [
     {
       name: "purpose",
-      label: "purpose",
+      label: "Purpose",
       type: "text",
       required: true,
     },

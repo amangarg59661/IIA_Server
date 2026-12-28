@@ -58,6 +58,9 @@ public class PaymentVoucher {
     @Column(name = "exchange_rate")
     private String exchangeRate;
 
+    @Column(name = "mode_of_transaction")
+    private String modeOfTransaction;
+
     @Column(name = "status")
     private String status;
 

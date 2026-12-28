@@ -11,6 +11,6 @@ public interface SubWorkflowTransitionRepository extends JpaRepository<SubWorkfl
     List<SubWorkflowTransition> findByWorkflowTransitionIdAndStatus(Integer workflowTransitionId, String pendingType);
 
     List<SubWorkflowTransition> findByActionOn(String updatedBy);
-
+    List<SubWorkflowTransition> findByWorkflowIdAndRequestId(Integer workflowId, String requestId);
     List<SubWorkflowTransition> findByWorkflowTransitionIdAndRequestIdAndTransitionTypeAndTransitionName(Integer workflowTransitionId, String requestId, String transitionType, String transitionName);
 }

@@ -24,7 +24,8 @@ public class AssetDisposalDetailEntity {
     
     @Column(name = "disposal_id", nullable = false)
     private Integer disposalId;
-    
+    @Column(name = "early_disposal_remarks", length = 500)
+private String earlyDisposalRemarks;
     @Column(name = "asset_id", nullable = false)
     private Integer assetId;
 

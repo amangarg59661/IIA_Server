@@ -6,14 +6,21 @@ import axios from 'axios';
 const PurchaseHistoryModal = ({ open, onClose, materialCode, materialDescription }) => {
     const [loading, setLoading] = useState(false);
     const [historyData, setHistoryData] = useState([]);
+    const [pagination, setPagination] = useState({
+        current: 1,
+        pageSize: 10,
+        total: 0,
+    });
 
     useEffect(() => {
         if (open && materialCode) {
-            fetchPurchaseHistory();
+            fetchPurchaseHistory(1, pagination.pageSize);
+            // fetchPurchaseHistory();
         }
     }, [open, materialCode]);
 
-    const fetchPurchaseHistory = async () => {
+    // const fetchPurchaseHistory = async () => {
+          const fetchPurchaseHistory = async (page = pagination.current, pageSize = pagination.pageSize) => {
         setLoading(true);
         try {
             // const { data } = await axios.get(`/api/indents/material/purchase-history/${materialCode}`);
@@ -27,18 +34,29 @@ const PurchaseHistoryModal = ({ open, onClose, materialCode, materialDescription
             //     message.error(data.message || 'Failed to fetch purchase history');
             //     setHistoryData([]);
             // }
-            const { data } = await axios.get(`/api/indents/material/purchase-history/${materialCode}`);
+            // const { data } = await axios.get(`/api/indents/material/purchase-history/${materialCode}`);
+             const apiPage = page - 1; // Spring uses 0-based indexing
+            const { data } = await axios.get(`/api/indents/material/purchase-history/${materialCode}?page=${apiPage}&size=${pageSize}`);
 const { responseStatus, responseData } = data;
-
-if (responseStatus?.statusCode === 0) {
-    const history = responseData || [];
-    setHistoryData(history);
-    if (history.length === 0) {
-        message.info('No purchase history found for this material');
-    }
-} else {
-    message.error(responseStatus?.message || 'Failed to fetch purchase history');
-    setHistoryData([]);
+ const pageContent = data?.responseData?.content || [];
+            setHistoryData(pageContent);
+            setPagination({
+                current: page,
+                pageSize: pageSize,
+                total: data?.responseData?.totalElements || 0,
+            });
+            
+            if (pageContent.length === 0) {
+                message.info('No purchase history found for this material');
+// if (responseStatus?.statusCode === 0) {
+//     const history = responseData || [];
+//     setHistoryData(history);
+//     if (history.length === 0) {
+//         message.info('No purchase history found for this material');
+//     }
+// } else {
+//     message.error(responseStatus?.message || 'Failed to fetch purchase history');
+//     setHistoryData([]);
 }
         // } catch (error) {
         //     console.error('Error fetching purchase history:', error);
@@ -59,6 +77,7 @@ if (responseStatus?.statusCode === 0) {
         message.error(responseStatus?.message || 'Failed to fetch purchase history');
     }
     setHistoryData([]);
+     setPagination(prev => ({ ...prev, total: 0 }));
 } finally {
             setLoading(false);
         }
@@ -73,10 +92,14 @@ if (responseStatus?.statusCode === 0) {
             fixed: 'left',
         },
         {
-            title: 'Indent ID',
-            dataIndex: 'indentId',
-            key: 'indentId',
-            width: 120,
+            // title: 'Indent ID',
+            // dataIndex: 'indentId',
+            // key: 'indentId',
+            // width: 120,
+            title: 'Indentor',
+            dataIndex: 'indentorName',
+            key: 'indentorName',
+            width: 150,
         },
         {
             title: 'Vendor',
@@ -182,10 +205,16 @@ if (responseStatus?.statusCode === 0) {
                         dataSource={historyData}
                         rowKey={(record) => `${record.poId}-${record.createdDate}`}
                         pagination={{
-                            pageSize: 10,
+                            // pageSize: 10,
+                             current: pagination.current,
+                            pageSize: pagination.pageSize,
+                            total: pagination.total,
                             showSizeChanger: true,
                             showTotal: (total) => `Total ${total} records`,
                             pageSizeOptions: ['10', '20', '50'],
+                        }}
+                         onChange={(newPagination) => {
+                            fetchPurchaseHistory(newPagination.current, newPagination.pageSize);
                         }}
                         scroll={{ x: 1200 }}
                         size="small"

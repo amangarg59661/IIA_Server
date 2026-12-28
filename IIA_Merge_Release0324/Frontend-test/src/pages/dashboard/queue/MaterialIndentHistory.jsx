@@ -2,13 +2,20 @@ import { Modal, Table, Spin, Tag } from 'antd';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { HistoryOutlined } from '@ant-design/icons';
+import { useNavigate } from 'react-router-dom';
 
 const MaterialHistory = ({ materialCode, open, onCancel, historyType }) => {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(false);
-
+const INDENT_PAGE_PATH = '/procurement/indent/creation';
   const isJob = historyType === 'job';
+  const navigate = useNavigate();
 
+  const openIndent = (indentId) => {
+    if (!indentId) return;
+    onCancel();
+    navigate(INDENT_PAGE_PATH, { state: { indentId, showBack: true } });
+  };
   const columns = [
     {
       title: 'Indent ID',
@@ -72,6 +79,10 @@ const MaterialHistory = ({ materialCode, open, onCancel, historyType }) => {
           pagination={false}
           bordered
           size="small"
+          onRow={(record) => ({
+            onClick: () => openIndent(record.indentId),
+            style: { cursor: 'pointer' },
+          })}
           locale={{ emptyText: 'No material history found' }}
         />
       </Spin>

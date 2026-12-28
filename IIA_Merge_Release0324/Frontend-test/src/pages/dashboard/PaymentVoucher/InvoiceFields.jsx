@@ -20,7 +20,7 @@ export const locatorMaster = [
         label: "Locator 4"
     },
 ]
-export const invoiceFields =(formData, poOptions, grnIds,setSelectedPoId, soOptions, cpOptions, setFormData, tdsSectionDropdown, recomputeNetAmount, handleSearchVoucher, searchDone, inspectionIds)=> [
+export const invoiceFields =(formData, poOptions, grnIds,setSelectedPoId, soOptions, cpOptions, setFormData, tdsSectionDropdown, recomputeNetAmount, handleSearchVoucher, searchDone, inspectionIds, modeOfTransactionDropdown)=> [
 // export const invoiceFields =(formData, poOptions, grnIds,setSelectedPoId, soOptions, cpOptions, setFormData, tdsSectionDropdown, recomputeNetAmount, handleSearchVoucher, searchDone)=> [
      { heading: "Search Payment Voucher",
     colCnt: 2,
@@ -250,6 +250,16 @@ export const invoiceFields =(formData, poOptions, grnIds,setSelectedPoId, soOpti
         disabled: true,
         type: "text",
       },
+     ...(formData.currency && formData.currency !== "INR"
+  ? [
+      {
+        name: "modeOfTransaction",
+        label: "Mode of Transaction",
+        type: "select",
+        options: modeOfTransactionDropdown,
+      },
+    ]
+  : []),
      /* {
         name: "status",
         label: "Status",

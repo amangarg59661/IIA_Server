@@ -27,6 +27,7 @@ public class paymentVoucherRequestDto {
     private BigDecimal totalAmount;
    private BigDecimal partialAmount;
    private BigDecimal advanceAmount;
+   private String modeOfTransaction;
 
 //    private BigDecimal tdsAmount;
    private BigDecimal paymentVoucherNetAmount;

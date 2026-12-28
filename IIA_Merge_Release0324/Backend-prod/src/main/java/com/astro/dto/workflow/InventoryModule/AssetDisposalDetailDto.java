@@ -15,6 +15,8 @@ public class AssetDisposalDetailDto {
     private String disposalMode;
     private String salesNoteFilename;
     private Integer locatorId;
+    private String earlyDisposalRemarks;
+private String endOfLife; 
     private Integer ohqId;
     private BigDecimal bookValue;
     private BigDecimal depriciationRate;

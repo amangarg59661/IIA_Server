@@ -24,6 +24,7 @@ public class ServiceOrderResponseDTO {
     private String vendorAddress;
     private String applicablePBGToBeSubmitted;
     private String vendorId;
+    private BigDecimal totalValueOfSo;
     private Boolean isActive;
     private Integer soVersion;
     private String parentSoId;

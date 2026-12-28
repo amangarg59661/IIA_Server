@@ -2,6 +2,7 @@ package com.astro.service.InventoryModule;
 
 import java.time.LocalDate;
 import java.util.List;
+import com.astro.entity.InventoryModule.StoreReturnedAssetEntity;
 
 import com.astro.dto.workflow.InventoryModule.GoodsTransfer.GtMasterDto;
 import com.astro.dto.workflow.InventoryModule.GtMasterResponseDto;
@@ -18,6 +19,6 @@ public interface GtService {
     public void approveGtFromOgp(String gtId);
     public void receiverApproveGt(String gtId, Integer actionBy);
     public List<withinFieldStationGtDto> getGtReport(String  startDate, String  endDate) ;
-
+public List<StoreReturnedAssetEntity> getStoreReturnedAssets(String storeLocationId, String status);
     public List<Long> getPendingInterFiledGtIdsOgp();
     }

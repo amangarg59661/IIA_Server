@@ -13,6 +13,7 @@ import { PoDetails } from "./InputFields";
 import { useLocation } from "react-router-dom";
 import PoFormat from "../../../utils/Po-Format";
 import { useLOVValues } from "../../../hooks/useLOVValues";
+import WorkflowProgress from "../../../components/WorkflowProgress";
 
 const PO = () => {
   const printRef = useRef();
@@ -109,7 +110,13 @@ const [selectedVersionIdx, setSelectedVersionIdx] = useState(0);
       const { data } = await axios.get('/api/admin/budget');
       const budgetData = data?.responseData || [];
       const budgetOptions = budgetData.map((budget) => ({
-        label: budget.budgetName,
+        // label: budget.budgetName,
+        label: `${budget.budgetCode} - ₹${Number(
+    budget.remainingAmount || 0
+  ).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })}`,
         value: budget.budgetCode,
       }));
       setAllBudgetCodes(budgetOptions);
@@ -201,8 +208,8 @@ const allMaterials = (tenderDto.indentResponseDTO || []).flatMap(
       currency: material.currency || "INR",
       gst: material.gst || "",
       duties: material.duties || "",
-      dutiesGst: material.dutiesGst || "",
-      freightChargeGst: material.freightChargeGst || "",
+      gstDuties: material.gstDuties || "",
+      gstFreight: material.gstFreight || "",
       projectName: indent.projectName || "",
       // buyBack: indent.buyBack === true,
       // buyBackAmount: indent.buyBack === true ? (indent.buyBackAmount || "") : "",
@@ -513,8 +520,8 @@ updated[index].gstAmount = gstAmount.toFixed(2);
 
 const dutiesAmount = baseAmount * parseFloat(item.duties / 100 || 0);
 const freightCharge = parseFloat(item.freightCharge || 0);
-const gstDutiesAmount = dutiesAmount * parseFloat(item.dutiesGst / 100 || 0);
-const gstFreightAmount = freightCharge * parseFloat(item.freightChargeGst / 100 || 0);
+const gstDutiesAmount = dutiesAmount * parseFloat(item.gstDuties / 100 || 0);
+const gstFreightAmount = freightCharge * parseFloat(item.gstFreight / 100 || 0);
 
 updated[index].estimatedItemTotal = (
   baseAmount
@@ -527,8 +534,8 @@ updated[index].estimatedItemTotal = (
 // updated[index].estimatedItemTotal = (
 //   baseAmount
 //   +gstAmount
-//   + parseFloat(item.duties || 0)  + parseFloat(item.dutiesGst || 0)
-//   + parseFloat(item.freightCharge || 0) + parseFloat(item.freightChargeGst || 0)
+//   + parseFloat(item.duties || 0)  + parseFloat(item.gstDuties || 0)
+//   + parseFloat(item.freightCharge || 0) + parseFloat(item.gstFreight || 0)
 //   - parseFloat(item.buyBackAmount || 0)
 // ).toFixed(2);
 
@@ -562,8 +569,8 @@ updated[index].estimatedItemTotal = (
       budgetCode: m.budgetCode || "",
       currency: m.currency || "",
       duties: Number(m.duties) || 0,
-      dutiesGst: Number(m.dutiesGst) || 0,
-      freightChargeGst: Number(m.freightChargeGst) || 0,
+      gstDuties: Number(m.gstDuties) || 0,
+      gstFreight: Number(m.gstFreight) || 0,
       exchangeRate: Number(m.exchangeRate) || 0,
       freightCharge: Number(m.freightCharge) || 0,
       gst: Number(m.gst) || 0,
@@ -865,7 +872,7 @@ if (child.name === "budgetCode") {
         }
 
         // ✅ LOV Integration for Purchase Order fields
-          if (child.name === "gst" || child.name === "dutiesGst" || child.name === "freightChargeGst") {
+          if (child.name === "gst" || child.name === "gstDuties" || child.name === "gstFreight") {
             return {
               ...child,
               options: gstLOV.length > 0
@@ -881,13 +888,42 @@ if (child.name === "budgetCode") {
   }
    
   if (section.fieldList) {
-    return {
-      ...section,
-      fieldList: section.fieldList.map((field) => {
-        if (field.name === "processStage" || field.name === "status") {
-          return {
-            ...field,
-            shouldShow: () => searchDone,
+    let newFieldList = [...section.fieldList];
+      if (newFieldList.some(field => field.name === "processStage" || field.name === "status")) {
+        newFieldList.push({
+            name: "workflowProgress",
+            label: "",
+            type: "custom",
+            span: 4,
+            shouldShow: (data) => data.poId && data.currentStatus !== 'DRAFT',
+            render: () => (
+                <WorkflowProgress 
+                    workflowId={3}
+                    requestId={formData.poId}
+                    currentStatus={formData.currentStatus}
+                    isFullyApproved={formData.isFullyApproved}
+                    pendingWith={formData.pendingWith}
+                    createdDate={formData.createdDate}
+                    creatorRole="Purchase Officer"
+                />
+            )
+        });
+      }
+
+      return {
+        ...section,
+        fieldList: newFieldList.map((field) => {
+          if (field.name === "processStage" || field.name === "status") {
+            return {
+              ...field,
+              shouldShow: () => searchDone,
+    // return {
+    //   ...section,
+    //   fieldList: section.fieldList.map((field) => {
+    //     if (field.name === "processStage" || field.name === "status") {
+    //       return {
+    //         ...field,
+    //         shouldShow: () => searchDone,
           };
         }
 if (field.name === "buyBackAmount") {
@@ -1151,8 +1187,8 @@ if (field.name === "buyBackAmount") {
             { key: 'exchangeRate',        label: 'Exchange Rate' },
             { key: 'gst',                 label: 'GST' },
             { key: 'duties',              label: 'Duties' },
-            { key: 'dutiesGst',           label: 'Duties GST' },
-            {key: 'freightChargeGst',     label: 'Freight GST' },
+            { key: 'gstDuties',           label: 'Duties GST' },
+            {key: 'gstFreight',     label: 'Freight GST' },
             { key: 'freightCharge',       label: 'Freight' },
             { key: 'budgetCode',          label: 'Budget Code' },
             { key: 'uom',                 label: 'UOM' },

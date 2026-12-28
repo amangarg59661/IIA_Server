@@ -101,7 +101,7 @@ const MaterialDetailModal = ({ visible, setVisible, materialData }) => {
               {materialData.asset_Flag ? "Yes" : "No"}
             </Descriptions.Item>
             <Descriptions.Item label = "Updated/Created" span = {2}>
-              {materialData.update_Flag ? "Updated" : "Created"}
+              {materialData.updateFlag ? "Updated" : "Created"}
             </Descriptions.Item>
         {/* End */}
 
@@ -334,7 +334,12 @@ const FilterComponent = ({ onSearch, searchTerm, onReset }) => (
     </Space>
   </div>
 );
-
+const ResubmittedTag = ({ record }) =>
+  Number(record.spoRejectionCount) > 0 ? (
+    <Tag color="blue" style={{ fontSize: 11, lineHeight: "16px", margin: 0 }}>
+      Resubmitted
+    </Tag>
+  ) : null;
 // data, loading, and refetchData are now provided by the parent Queue1.
 // QueueRequest no longer fetches from the API itself.
 const QueueRequest = ({ workflowId, requestType, data = [], loading = false, refetchData }) => {
@@ -454,6 +459,7 @@ const handleReassign = async () => {
       .then(() => {
         message.success("Indent assigned successfully");
         setSelectedEmployee(null);
+        refetchData?.();
       })
       .catch(() => {
         message.error("Failed to assign indent");
@@ -971,6 +977,12 @@ const handleCancellationApprove = async (record, approvalStatus) => {
         endpoint = `/api/process-controller/VoucherData`;
     config = { params: { processNo: record.requestId } };
         break;
+        case 11:
+          endpoint = `/api/service-inspection/details`;
+          config = { params: { inspectionProcessId: record.requestId } };
+        
+          
+          break;
         case 12: 
         endpoint = `/api/indents/byId`;
         config = { params: { indentId: record.requestId } };
@@ -1015,28 +1027,42 @@ const handleCancellationApprove = async (record, approvalStatus) => {
           modeOfProcurement: apiData.modeOfProcurement,
           consignee: apiData.consignee,
         }[field];
-
-      case 2:
-        return {
-          indentor: apiData.createdBy,
-          amount: apiData.amount,
-          project: apiData.projectName,
-          budgetName: "-",
-          indentTitle: "Contingency Purchase",
-          procurementMode: "Direct Purchase",
-          indentor: apiData.vendorsName
-            ? `${apiData.vendorsName} (${apiData.createdBy})`
-            : `User ${apiData.createdBy}`,
-          consignee: apiData.consignee,
-        }[field];
+        
+case 2:
+  console.log("row", workflowId, apiData);
+  return {
+    indentor: apiData.indentorName || `User ${apiData.createdBy}`,
+    amount: apiData.amount,
+    project: apiData.projectName,
+    budgetName: apiData.budgetName,
+    indentTitle: "Contingency Purchase",
+    modeOfProcurement: "Direct Purchase",   // was procurementMode, which no column reads
+    consignee: apiData.consignee,
+  }[field];
+      // case 2:
+      //   return {
+      //     indentor: apiData.indentorName,
+      //     amount: apiData.amount,
+      //     project: apiData.projectName,
+      //     budgetName: apiData.budgetName,
+      //     indentTitle: "Contingency Purchase",
+      //     procurementMode: "Direct Purchase",
+      //     indentor: apiData.vendorsName
+      //       ? `${apiData.vendorsName} (${apiData.createdBy})`
+      //       : `User ${apiData.createdBy}`,
+      //     consignee: apiData.consignee,
+      //   }[field];
 
       case 3:
         return {
-          indentor: apiData.createdBy,
+          // indentor: apiData.createdBy,
           amount: apiData.amount,
-          project:
-            apiData.tenderDetails?.indentResponseDTO?.[0]?.projectName || "N/A",
-          budgetName: apiData.budgetCode,
+           indentor: apiData.indentorName || apiData.createdBy,
+    budgetName: apiData.budgetName,
+    project: apiData.projectName || "N/A",
+          // project:
+          //   apiData.tenderDetails?.indentResponseDTO?.[0]?.projectName || "N/A",
+          // budgetName: apiData.budgetCode,
           indentTitle: "Purchase Order",
           modeOfProcurement: apiData.modeOfProcurement,
           procurementMode: apiData.procurementType,
@@ -1049,6 +1075,7 @@ const handleCancellationApprove = async (record, approvalStatus) => {
           project: apiData.projectName,
           budgetName: apiData.budgetCode,
           indentTitle: "Tender",
+           budgetName: apiData.budgetName,
           modeOfProcurement: apiData.modeOfProcurement,
           consignee: apiData.consignee,
           amount: apiData.amount,
@@ -1060,6 +1087,9 @@ const handleCancellationApprove = async (record, approvalStatus) => {
           project: apiData.projectName,
           budgetName: apiData.budgetCode,
           indentTitle: "Service Order",
+          budgetName: apiData.budgetName,
+  amount: apiData.amount,
+  modeOfProcurement: apiData.modeOfProcurement,
           procurementMode: apiData.procurementType,
           consignee: apiData.consignee,
         }[field];
@@ -1070,6 +1100,7 @@ const handleCancellationApprove = async (record, approvalStatus) => {
           project: apiData.projectName,
           budgetName: apiData.budgetCode,
           indentTitle: "Tender",
+           budgetName: apiData.budgetName,
           modeOfProcurement: apiData.modeOfProcurement,
           consignee: apiData.consignee,
           amount: apiData.amount,
@@ -1123,6 +1154,7 @@ const handleCancellationApprove = async (record, approvalStatus) => {
               Clarification Requested
             </Tag>
           )}
+          <ResubmittedTag record={record} />
         </div>
       ),
       fixed: "left",

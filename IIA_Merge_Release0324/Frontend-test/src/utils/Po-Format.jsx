@@ -1,11 +1,92 @@
+// import React, { forwardRef } from "react";
+// import logo from "../assets/images/iia-logo.png"; // Local logo as fallback
+
+// const PoFormat = forwardRef(({ po = {} }, ref) => {
+//   // Safely access nested poFormateData properties with optional chaining and defaults
+//   // const data = po.poFormateData || {};
+//   // const materialDetails = data.materialDetails || [];
+//   // const poHistory = po.poHistory || [];
+// const safePo = po || {};   // detailsData can be null while loading
+// const data = safePo.poFormateData || mapPo(safePo);
+// const materialDetails = data.materialDetails || [];
+// const poHistory = safePo.poHistory || [];
+
+// const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("en-GB") : "");
+
+// const mapPo = (po = {}) => {
+//   const tender = po.tenderDetails || {};
+//   let total = 0, totalGst = 0;
+
+//   const materialDetails = (po.purchaseOrderAttributes || []).map((m) => {
+//     const base = (m.quantity || 0) * (m.rate || 0);
+//     const duty = (base * (m.duties || 0)) / 100;
+//     const lineTotal = base + duty + (m.freightCharge || 0);
+//     total += lineTotal;
+//     totalGst += (base * (m.gst || 0)) / 100;
+//     return {
+//       ...m,
+//       unitPrice: m.rate,
+//       gstRate: `${m.gst || 0}%`,
+//       duties: `${m.duties || 0}%`,
+//       totalMaterialPrice: lineTotal.toFixed(2),
+//     };
+//   });
+
+//   const unique = (key) =>
+//     [...new Set(materialDetails.map((m) => m[key]).filter(Boolean))].join(", ");
 import React, { forwardRef } from "react";
 import logo from "../assets/images/iia-logo.png"; // Local logo as fallback
 
-const PoFormat = forwardRef(({ po = {} }, ref) => {
-  // Safely access nested poFormateData properties with optional chaining and defaults
-  const data = po.poFormateData || {};
+const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("en-GB") : "");
+
+const mapPo = (po = {}) => {
+  const tender = po.tenderDetails || {};
+  let total = 0, totalGst = 0;
+
+  const materialDetails = (po.purchaseOrderAttributes || []).map((m) => {
+    const base = (m.quantity || 0) * (m.rate || 0);
+    const duty = (base * (m.duties || 0)) / 100;
+    const lineTotal = base + duty + (m.freightCharge || 0);
+    total += lineTotal;
+    totalGst += (base * (m.gst || 0)) / 100;
+    return {
+      ...m,
+      unitPrice: m.rate,
+      gstRate: `${m.gst || 0}%`,
+      duties: `${m.duties || 0}%`,
+      totalMaterialPrice: lineTotal.toFixed(2),
+    };
+  });
+
+  const unique = (key) =>
+    [...new Set(materialDetails.map((m) => m[key]).filter(Boolean))].join(", ");
+
+  return {
+    ...po,
+    vendorCode: po.vendorId,
+    poNumber: po.poId,
+    poDate: fmtDate(po.createdDate),
+    indentIds: (po.indentIds || []).join(", "),
+    tenderNumber: po.tenderId,
+    tenderDate: fmtDate(tender.createdDate),
+    budgetCode: unique("budgetCode"),
+    consigneeLocation: po.consignesAddress,
+    freightForwarderDetails: po.transporterAndFreightForWarderDetails,
+    currencyOfMaterial: unique("currency"),
+    duties: materialDetails.map((m) => `GST ${m.gstRate}, Duties ${m.duties}`).join("; "),
+    materialDetails,
+    totalAmount: total.toFixed(2),
+    totalGst: totalGst.toFixed(2),
+    buyBackAmount: po.buyBackAmount || "0.00",
+    grandTotal: Number(po.totalValueOfPo || 0).toFixed(2),
+  };
+};
+
+const PoFormat = forwardRef(({ po }, ref) => {
+  const safePo = po || {}; // detailsData can be null while loading
+  const data = safePo.poFormateData || mapPo(safePo);
   const materialDetails = data.materialDetails || [];
-  const poHistory = po.poHistory || [];
+  const poHistory = safePo.poHistory || [];
 
   return (
     <>
@@ -407,7 +488,24 @@ const PoFormat = forwardRef(({ po = {} }, ref) => {
           <br />
           Additional Terms And Conditions (ATC): {data.additionalTermsAndConditions || ""}
           <br />
-          General Terms & Conditions: ( link to Download the doc )
+          {/* General Terms & Conditions: ( link to Download the doc ) */}
+          General Terms & Conditions:{" "}
+{safePo.tenderDetails?.uploadGeneralTermsAndConditions
+  ? safePo.tenderDetails.uploadGeneralTermsAndConditions
+      .split(",")
+      .map((file, i) => (
+        <span key={i}>
+          {i > 0 && ", "}
+          <a
+            href={`/file/view/Tender/${file.trim()}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Download General Terms &amp; Conditions
+          </a>
+        </span>
+      ))
+  : "-"}
         </div>
 
         {/* Additional information and Signature */}

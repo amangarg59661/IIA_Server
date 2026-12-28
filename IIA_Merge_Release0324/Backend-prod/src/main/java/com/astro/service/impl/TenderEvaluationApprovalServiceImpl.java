@@ -1199,6 +1199,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                                 .ifPresent(q -> {
                                     q.setStatus("CHANGE_REQUESTED");
                                     q.setRemarks(dto.getRemarks());
+                                                                        q.setQuestionFileName(dto.getQuestionFileName());
                                     quotationRepository.save(q);
                                 });
                     }
@@ -1216,6 +1217,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                     allQuotations.forEach(q -> {
                         q.setStatus("CHANGE_REQUESTED");
                         q.setRemarks(dto.getRemarks());
+                                                q.setQuestionFileName(dto.getQuestionFileName());
                     });
                     quotationRepository.saveAll(allQuotations);
                 }
@@ -1239,6 +1241,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                 eval.setClarificationPendingFromName(dto.getTargetUserName());
                 eval.setClarificationRequestedByRole(dto.getRequestedByRole());
                 eval.setClarificationRemarks(dto.getRemarks());
+                                eval.setQuestionFileName(dto.getQuestionFileName());
                 eval.setClarificationTargetVendorId(dto.getTargetVendorId());
             }
 
@@ -1336,6 +1339,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                         }
                         q.setStatus("CHANGE_REQUESTED");
                         q.setRemarks(dto.getRemarks());
+                                                q.setQuestionFileName(dto.getQuestionFileName());
                         q.setUpdatedDate(LocalDateTime.now());
                         quotationRepository.save(q);
                     });
@@ -1359,6 +1363,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                     }
                     q.setStatus("CHANGE_REQUESTED");
                     q.setRemarks(dto.getRemarks());
+                                        q.setQuestionFileName(dto.getQuestionFileName());
                     q.setUpdatedDate(LocalDateTime.now());
                 });
                 quotationRepository.saveAll(allQ);
@@ -1383,6 +1388,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                                         }
                                         q.setStatus("CHANGE_REQUESTED");
                                         q.setRemarks(dto.getRemarks());
+                                                                                q.setQuestionFileName(dto.getQuestionFileName());
                                         q.setUpdatedDate(LocalDateTime.now());
                                         quotationRepository.save(q);
                                     });
@@ -1407,6 +1413,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                                 }
                                 q.setStatus("CHANGE_REQUESTED");
                                 q.setRemarks(dto.getRemarks());
+                                                                q.setQuestionFileName(dto.getQuestionFileName());
                                 q.setUpdatedDate(LocalDateTime.now());
                             });
                             quotationRepository.saveAll(allQ);
@@ -1455,6 +1462,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                                         }
                                         q.setStatus("CHANGE_REQUESTED");
                                         q.setRemarks(dto.getRemarks());
+                                                                                q.setQuestionFileName(dto.getQuestionFileName());
                                         q.setUpdatedDate(LocalDateTime.now());
                                         quotationRepository.save(q);
                                     });
@@ -1480,6 +1488,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                                 }
                                 q.setStatus("CHANGE_REQUESTED");
                                 q.setRemarks(dto.getRemarks());
+                                                                q.setQuestionFileName(dto.getQuestionFileName());
                                 q.setUpdatedDate(LocalDateTime.now());
                             });
                             quotationRepository.saveAll(allQ);
@@ -1595,6 +1604,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                         history.setTargetUserId(dto.getTargetUserId());
                         history.setTargetUserName(dto.getTargetUserName());
                         history.setQuestionRemarks(dto.getRemarks());
+                         history.setQuestionFileName(dto.getQuestionFileName());
                         history.setRequestedAt(LocalDateTime.now());
                         clarificationHistoryRepository.save(history);
                     }
@@ -1622,6 +1632,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                         history.setTargetUserId(dto.getTargetUserId());
                         history.setTargetUserName(dto.getTargetUserName());
                         history.setQuestionRemarks(dto.getRemarks());
+                         history.setQuestionFileName(dto.getQuestionFileName());
                         history.setRequestedAt(LocalDateTime.now());
                         clarificationHistoryRepository.save(history);
                     }
@@ -1648,6 +1659,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
         h.setTargetUserId(dto.getTargetUserId());
         h.setTargetUserName(dto.getTargetUserName());
         h.setQuestionRemarks(dto.getRemarks());
+                h.setQuestionFileName(dto.getQuestionFileName());
         h.setRequestedAt(LocalDateTime.now());
         clarificationHistoryRepository.save(h);
     }
@@ -1665,6 +1677,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                     history.setTargetUserId(dto.getTargetUserId());
                     history.setTargetUserName(dto.getTargetUserName());
                     history.setQuestionRemarks(dto.getRemarks());
+                                        history.setQuestionFileName(dto.getQuestionFileName());
                     history.setRequestedAt(LocalDateTime.now());
                     clarificationHistoryRepository.save(history);
                 }
@@ -1684,6 +1697,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
             q.setNextRole(VendorQuotationAgainstTender.WorkflowActorRole.VENDOR);
             q.setUpdatedBy(dto.getRequestedByUserId() != null ? String.valueOf(dto.getRequestedByUserId()) : q.getUpdatedBy());
             q.setUpdatedDate(LocalDateTime.now());
+                        q.setQuestionFileName(dto.getQuestionFileName());
 
             boolean financialPhase = Boolean.TRUE.equals(eval.getFinancialBidPhase());
             String role = dto.getRequestedByRole();
@@ -1752,6 +1766,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                 eval.setClarificationPendingFromName(null);
                 eval.setClarificationRequestedByRole(null);
                 eval.setClarificationRemarks(null);
+                                eval.setQuestionFileName(null);
                 eval.setClarificationTargetVendorId(null);
                 eval.setPreviousEvaluationStatus(null);
                 eval.setUpdatedDate(LocalDateTime.now());
@@ -2115,6 +2130,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                                         eval.setClarificationPendingFromName(h.getTargetUserName());
                                         eval.setClarificationRequestedByRole(h.getRequestedByRole());
                                         eval.setClarificationRemarks(h.getQuestionRemarks());
+                                                                                eval.setQuestionFileName(h.getQuestionFileName());
                                     });
                         } else if (hasMemberPending) {
                             eval.setEvaluationStatus("PENDING_MEMBER_REVOTE");
@@ -2140,6 +2156,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
             eval.setClarificationPendingFromName(null);
             eval.setClarificationRequestedByRole(null);
             eval.setClarificationRemarks(null);
+                        eval.setQuestionFileName(null);
             eval.setClarificationTargetVendorId(null);
             eval.setUpdatedDate(LocalDateTime.now());
             tenderEvaluationRepository.save(eval);
@@ -2718,6 +2735,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
             eval.setClarificationPendingFromName(null);
             eval.setClarificationRequestedByRole(null);
             eval.setClarificationRemarks(null);
+                        eval.setQuestionFileName(null);
             eval.setClarificationTargetVendorId(null);
             eval.setUpdatedDate(LocalDateTime.now());
             tenderEvaluationRepository.save(eval);
@@ -2796,6 +2814,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                 eval.setClarificationPendingFromName(null);
                 eval.setClarificationRequestedByRole(null);
                 eval.setClarificationRemarks(null);
+                                eval.setQuestionFileName(null);
                 eval.setClarificationTargetVendorId(null);
             }
             eval.setUpdatedDate(LocalDateTime.now());
@@ -2935,6 +2954,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                 q.setNextRole(null);
                 q.setStatus(null);
                 q.setRemarks(null);
+                                q.setQuestionFileName(null);
                 q.setVendorResponse(null);
                 q.setClarificationFileName(null);
                 q.setPpDocUploadRemarks(null);
@@ -3171,6 +3191,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
             dto.setClarificationPendingFromName(eval.getClarificationPendingFromName());
             dto.setClarificationRequestedByRole(eval.getClarificationRequestedByRole());
             dto.setClarificationRemarks(eval.getClarificationRemarks());
+                        dto.setQuestionFileName(eval.getQuestionFileName());
             dto.setPreviousEvaluationStatus(eval.getPreviousEvaluationStatus());
             dto.setClarificationTargetVendorId(eval.getClarificationTargetVendorId());
             dto.setRejectedByRole(eval.getRejectedByRole());
@@ -3287,6 +3308,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                                 pmc.setMemberName(mu != null ? mu.getUserName() : String.valueOf(h.getRequestedByUserId()));
                                 pmc.setVendorId(h.getTargetVendorId());
                                 pmc.setRemarks(h.getQuestionRemarks());
+                                                                pmc.setQuestionFileName(h.getQuestionFileName());
                                 pmc.setRequestedAt(h.getRequestedAt());
                                 return pmc;
                             }).collect(Collectors.toList());
@@ -3787,6 +3809,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                     seekDto.setRequestedByUserId(dto.getChairmanUserId());
                     seekDto.setClarificationTarget("ALL_VENDORS");
                     seekDto.setRemarks(dto.getRemarks());
+                                        seekDto.setQuestionFileName(latestQuestionFileName(targetRows, null));
                     result = seekClarification(tenderId, seekDto);
                 } else {
                     for (String vid : vendorIds) {
@@ -3797,6 +3820,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                         seekDto.setClarificationTarget("VENDOR");
                         seekDto.setTargetVendorId(vid);
                         seekDto.setRemarks(dto.getRemarks());
+                                                seekDto.setQuestionFileName(latestQuestionFileName(targetRows, vid));
                         result = seekClarification(tenderId, seekDto);
                     }
                 }
@@ -3826,6 +3850,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
                         eval.setClarificationPendingFromName(null);
                         eval.setClarificationRequestedByRole(null);
                         eval.setClarificationRemarks(null);
+                                                eval.setQuestionFileName(null);
                         eval.setClarificationTargetVendorId(null);
                         eval.setPreviousEvaluationStatus(null);
                         eval.setUpdatedDate(LocalDateTime.now());
@@ -3930,6 +3955,15 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
          * SPO → INDENTOR (all vendors) creates N rows with target="INDENTOR".
          * INDENTOR responding must close ALL N rows, not just the first.
          */
+            private String latestQuestionFileName(List<TenderClarificationHistory> rows, String vendorId) {
+        return rows.stream()
+                .filter(h -> h.getQuestionFileName() != null
+                        && (vendorId == null || vendorId.equals(h.getTargetVendorId())))
+                .max(java.util.Comparator.comparing(TenderClarificationHistory::getRequestedAt,
+                        java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder())))
+                .map(TenderClarificationHistory::getQuestionFileName)
+                .orElse(null);
+    }
         private String resolveExpectedClarificationTarget(String respondedByRole) {
             if (respondedByRole == null) return "INDENTOR";
             return switch (respondedByRole.toUpperCase()) {

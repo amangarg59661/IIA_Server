@@ -18,6 +18,7 @@ public class GtMasterResponseDto {
     private String gtDate;
     private String status;
     private String createdBy;
+    private Boolean isReturnToStore;
     private String createDate;
 
     private List<GtDtlDto> materialDtlList;

@@ -51,4 +51,5 @@ public class SeekClarificationDto {
 
     /** The clarification question or remarks */
     private String remarks;
+    private String questionFileName;
 }

@@ -122,7 +122,13 @@ public ResponseEntity<Object> initiateCycleCount(@RequestBody InitiateCycleCount
     res.put("processNo", id);
     return new ResponseEntity<>(ResponseBuilder.getSuccessResponse(res), HttpStatus.OK);
 }
-
+   @GetMapping("/getStoreReturnedAssets")
+    public ResponseEntity<Object> getStoreReturnedAssets(
+            @RequestParam(required = false) String storeLocationId,
+            @RequestParam(required = false) String status) {
+        List<StoreReturnedAssetEntity> res = gtService.getStoreReturnedAssets(storeLocationId, status);
+        return new ResponseEntity<>(ResponseBuilder.getSuccessResponse(res), HttpStatus.OK);
+    }
 @GetMapping("/getCycleCountReport")
 public ResponseEntity<Object> getCycleCountReport() {
     List<CycleCountReportDto> res = cycleCountService.getCycleCountReport();

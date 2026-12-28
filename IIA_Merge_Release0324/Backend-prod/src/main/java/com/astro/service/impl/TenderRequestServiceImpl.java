@@ -46,6 +46,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -98,6 +99,7 @@ private JobDetailsRepository jobDetailsRepository;
     }
 
     @Override
+    @Transactional
     public TenderResponseDto createTenderRequest(TenderRequestDto tenderRequestDto) {
 
         // Check if the indentorId already exists
@@ -692,6 +694,7 @@ public List<TenderResponseDto> getTenderVersionHistory(String tenderId) {
         .collect(Collectors.toList());
 }
 @Override
+@Transactional
 public TenderResponseDto updateTenderRequest(String tenderId, TenderRequestDto tenderRequestDto) {
 
     // 1. Load existing active tender
@@ -743,8 +746,8 @@ public TenderResponseDto updateTenderRequest(String tenderId, TenderRequestDto t
     for (WorkflowTransition wt : pendingTransitions) {
         wt.setStatus("SUPERSEDED");
         wt.setNextAction(null);
-        wt.setRemarks("Superseded by new version: " + extractBaseTenderId(old.getTenderId())
-                + "/" + (old.getTenderVersion() + 1));
+        // wt.setRemarks("Superseded by new version: " + extractBaseTenderId(old.getTenderId())
+        //         + "/" + (old.getTenderVersion() + 1));
         workflowTransitionRepository.save(wt);
     }
 
@@ -877,7 +880,7 @@ public TenderResponseDto updateTenderRequest(String tenderId, TenderRequestDto t
 
     // 11. Save new version
     TRrepo.save(newTR);
-
+workflowService.initiateWorkflow(newTenderId, WorkflowName.TENDER_APPROVER.getValue(), newTR.getCreatedBy());
     return mapToResponseDTO(newTR);
 }
     // @Override

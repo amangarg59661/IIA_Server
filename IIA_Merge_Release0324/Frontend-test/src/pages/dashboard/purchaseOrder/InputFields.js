@@ -288,7 +288,7 @@ export const PoDetails = [
             type: "text",
         },
         {
-          name: "dutiesGst",
+          name: "gstDuties",
           label: "GST on Duties",
           type: "select",
           // disabled: true,
@@ -301,7 +301,7 @@ export const PoDetails = [
             span: 3
         },
         {
-          name: "freightChargeGst",
+          name: "gstFreight",
           label: "GST on Freight Charges",
           type: "select",
           // disabled: true,
@@ -391,6 +391,7 @@ export const PoDetails = [
           name: "additionalTermsAndConditions",
           label: "Additional Terms And Conditions(ATC)",
           type: "text",
+          multiline: true,
          // required: true,
          // options: [],
         }, 

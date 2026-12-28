@@ -19,6 +19,11 @@ const Asset = () => {
   // ✅ Fetch dropdown values from LOV system (Form ID: 1 - AssetMaster)
   const { lovValues: locatorLOV, loading: loadingLocator } = useLOVValues(1, 'locator');
   const printRef = useRef();
+  const originalRef = useRef(null);
+
+const EDITABLE = ["assetDesc", "makeNo", "modelNo", "serialNo", "componentName",
+  "componentId", "stockLevels", "depriciationRate", "endOfLife", "shelfLife",
+  "conditionOfGoods", "labelPrinted"];
   const handlePrint = useReactToPrint({
     content: () => printRef.current,
     
@@ -48,12 +53,24 @@ const fetchExistingSerials = async (assetCode, assetId, custodianId, locatorId, 
       { params: { assetCode, assetId, custodianId, locatorId, quantity } }
     );
 
+    // const result = data?.responseData;
+    // if (result) {
+    //   setExistingSerials(result.existingSerials || []);
+    //   setRemainingToEnter(result.remainingToEnter || 0);
+    //   message.success(`Found ${result.existingCount} existing serials`);
+    // }
     const result = data?.responseData;
-    if (result) {
-      setExistingSerials(result.existingSerials || []);
-      setRemainingToEnter(result.remainingToEnter || 0);
-      message.success(`Found ${result.existingCount} existing serials`);
-    }
+if (result) {
+  const existing = result.existingSerials || [];
+  setExistingSerials(existing);
+  setRemainingToEnter(result.remainingToEnter || 0);
+
+  // Prefill serial column (clears the old value if the new asset has none)
+  setFormData(prev => ({ ...prev, serialNo: existing.join(", ") }));
+// keep the snapshot in sync with the prefilled serial
+  if (originalRef.current) originalRef.current.serialNo = existing.join(", ");
+  message.success(`Found ${result.existingCount} existing serials`);
+}
   } catch (error) {
     message.error("Failed to load existing serial numbers");
   }
@@ -167,20 +184,7 @@ const assetFields = [
                 span: 2,
                 required: true
             },
-            ...(existingSerials.length > 0
-  ? [
-      {
-        name: "existingSerialNumbers",
-        label: "Existing Serial Numbers",
-        type: "select",
-        span: 2,
-        options: existingSerials.map(serial => ({
-          label: serial,
-          value: serial
-        })),
-      },
-    ]
-  : []),
+            
 
             {
                 name: "serialNo",
@@ -358,19 +362,27 @@ const handleSearchAssets = async (keyword) => {
   }
 };
 
+const toIsoDate = (value) => {
+  if (!value) return null;
+  const m = String(value).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : value;
+};
 
-
-  const updateAsset = async (payload) => {
-    try {
-      setSubmitBtnLoading(true);
-      const {data} = await axios.post('/api/asset/update', payload);
-      message.success('Asset updated successfully');
-    } catch(error) {
-      message.error(error?.response?.data?.responseStatus?.message || 'Failed to update asset.');
-    } finally {
-      setSubmitBtnLoading(false);
-    }
+ const updateAsset = async (payload) => {
+  try {
+    setSubmitBtnLoading(true);
+    await axios.post('/api/asset/update', {
+      ...payload,
+      endOfLife: toIsoDate(payload.endOfLife),
+    });
+    originalRef.current = { ...payload };
+    message.success('Asset updated successfully');
+  } catch (error) {
+    message.error(error?.response?.data?.responseStatus?.message || 'Failed to update asset.');
+  } finally {
+    setSubmitBtnLoading(false);
   }
+};
 /*
   const onFinish = async () => {
     const payload = {
@@ -447,72 +459,137 @@ if (formData.serialNoArray?.length !== Number(formData.quantity)) {
 };
 */
 const onFinish = async () => {
-  console.log("Serial array:", formData.serialNoArray);
-  console.log("Count:", formData.serialNoArray?.length);
+  const serial = (formData.serialNo || "").trim();
 
-  const serialCount = formData.serialNoArray?.length || 0;
-
-  // Check which API to call
-  const isExistingAsset = existingSerials.length > 0;
-
-  // Validation based on type
-  if (isExistingAsset) {
-   /* if (serialCount !== remainingToEnter) {
-      message.error(`Please enter exactly ${remainingToEnter} new serial numbers.`);
-      return;
-    }*/
-   if (serialCount > remainingToEnter) {
-  message.error(`You can only enter up to ${remainingToEnter} serial numbers.`);
-  return;
-}
-
-  } else {
-    if (serialCount !== Number(formData.quantity)) {
-      message.error("Number of serial numbers must equal the total quantity!");
-      return;
-    }
+  if (!serial || serial.includes(",")) {
+    message.error("Enter exactly one serial number.");
+    return;
   }
 
-  const payload = {
-    assetId: formData.assetId,
-    assetCode: formData.assetCode,
-    poId: formData.poId,
-    custodianId: formData.custodianId,
-    locatorId: formData.locatorId,
-    materialCode: formData.materialCode,
-    materialDesc: formData.materialDesc,
-    assetDesc: formData.assetDesc,
-    makeNo: formData.makeNo,
-    modelNo: formData.modelNo,
-    uomId: formData.uomId,
-    quantity: isExistingAsset ? remainingToEnter : formData.quantity,
-    unitPrice: formData.unitPrice,
-    serialNumbers: formData.serialNoArray || [],
-  };
+  const fullPayload = { ...formData, serialNo: serial, locationId, createdBy: userId };
 
+  // Serial already saved: update the other details only
+  if (existingSerials.length > 0) {
+    const norm = (v) => String(toIsoDate(v) || "").trim();
+    const original = originalRef.current;
+
+    if (original && EDITABLE.every(k => norm(original[k]) === norm(formData[k]))) {
+      message.info("No changes to update.");
+      return;
+    }
+    await updateAsset(fullPayload);
+    return;
+  }
+
+  // First time: save the serial, then the other details
   try {
     setSubmitBtnLoading(true);
-
-    const apiUrl = isExistingAsset
-      ? "/api/asset/updateRemaining-serials"
-      : "/api/asset/update-serials";
-
-    const { data } = await axios.post(apiUrl, payload);
-
-    message.success(
-      isExistingAsset
-        ? "Remaining serials added successfully!"
-        : "Asset serials updated successfully!"
-    );
+    await axios.post("/api/asset/update-serials", {
+      ...fullPayload,
+      quantity: 1,
+      serialNumbers: [serial],
+    });
+    setExistingSerials([serial]);
+    setRemainingToEnter(0);
+    await updateAsset(fullPayload);
   } catch (error) {
     message.error(
-      error?.response?.data?.responseStatus?.message ||
-        "Failed to update asset serials."
+      error?.response?.data?.responseStatus?.message || "Failed to save serial number."
     );
   } finally {
     setSubmitBtnLoading(false);
   }
 };
+// const onFinish = async () => {
+//   console.log("Serial array:", formData.serialNoArray);
+//   console.log("Count:", formData.serialNoArray?.length);
+
+//   // const serialCount = formData.serialNoArray?.length || 0;
+// const enteredSerials = formData.serialNoArray || [];
+//   // Check which API to call
+//   const isExistingAsset = existingSerials.length > 0;
+// const newSerials = enteredSerials.filter(s => !existingSerials.includes(s));
+//   // Validation based on type
+// //   if (isExistingAsset) {
+// //    /* if (serialCount !== remainingToEnter) {
+// //       message.error(`Please enter exactly ${remainingToEnter} new serial numbers.`);
+// //       return;
+// //     }*/
+// //    if (serialCount > remainingToEnter) {
+// //   message.error(`You can only enter up to ${remainingToEnter} serial numbers.`);
+// //   return;
+// // }
+
+// //   } else {
+// //     if (serialCount !== Number(formData.quantity)) {
+// //       message.error("Number of serial numbers must equal the total quantity!");
+// //       return;
+// //     }
+// //   }
+// if (isExistingAsset) {
+//   if (remainingToEnter === 0) {
+//     message.info("All serial numbers are already entered for this asset.");
+//     return;
+//   }
+//   if (newSerials.length === 0) {
+//     message.error(`Please enter the remaining ${remainingToEnter} serial number(s).`);
+//     return;
+//   }
+//   if (newSerials.length > remainingToEnter) {
+//     message.error(`You can only add up to ${remainingToEnter} new serial numbers.`);
+//     return;
+//   }
+// } else {
+//   if (enteredSerials.length === 0) {
+//     message.error("Serial numbers are mandatory.");
+//     return;
+//   }
+//   if (enteredSerials.length !== Number(formData.quantity)) {
+//     message.error("Number of serial numbers must equal the total quantity!");
+//     return;
+//   }
+// }
+//   const payload = {
+//     assetId: formData.assetId,
+//     assetCode: formData.assetCode,
+//     poId: formData.poId,
+//     custodianId: formData.custodianId,
+//     locatorId: formData.locatorId,
+//     materialCode: formData.materialCode,
+//     materialDesc: formData.materialDesc,
+//     assetDesc: formData.assetDesc,
+//     makeNo: formData.makeNo,
+//     modelNo: formData.modelNo,
+//     uomId: formData.uomId,
+//     quantity: isExistingAsset ? remainingToEnter : formData.quantity,
+//     unitPrice: formData.unitPrice,
+//     // serialNumbers: formData.serialNoArray || [],
+//     serialNumbers: isExistingAsset ? newSerials : enteredSerials,
+//   };
+
+//   try {
+//     setSubmitBtnLoading(true);
+
+//     const apiUrl = isExistingAsset
+//       ? "/api/asset/updateRemaining-serials"
+//       : "/api/asset/update-serials";
+
+//     const { data } = await axios.post(apiUrl, payload);
+
+//     message.success(
+//       isExistingAsset
+//         ? "Remaining serials added successfully!"
+//         : "Asset serials updated successfully!"
+//     );
+//   } catch (error) {
+//     message.error(
+//       error?.response?.data?.responseStatus?.message ||
+//         "Failed to update asset serials."
+//     );
+//   } finally {
+//     setSubmitBtnLoading(false);
+//   }
+// };
 
 
   useEffect(() => {
@@ -678,6 +755,8 @@ useEffect(() => {
   type="primary"
   size="small"
   onClick={async () => {
+    setExistingSerials([]);
+  setRemainingToEnter(0);
     setSelectedRow(record);
 
     try {
@@ -695,6 +774,7 @@ useEffect(() => {
 
       const assetData = response?.data?.responseData?.[0];
       if (assetData) {
+        originalRef.current = { ...assetData };
         setFormData((prev) => ({
           ...prev,
           ...assetData,

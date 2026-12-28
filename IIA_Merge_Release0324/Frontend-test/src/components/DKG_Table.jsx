@@ -10,6 +10,8 @@ const TableComponent = ({
   hideExport,
   hideManageColumns,
   storageKey,
+  pagination = true,
+  onChange,
 }) => {
   const [hiddenColumns, setHiddenColumns] = useState([]);
   const [searchText, setSearchText] = useState({});
@@ -281,7 +283,9 @@ useEffect(() => {
         }))}
         columns={enhancedColumns}
         scroll={{ x: true }}
-        pagination={true}
+        // pagination={true}
+        pagination={pagination}
+        onChange={onChange}
         rowKey={(record) => record._uniqueRowKey}
         bordered
       />

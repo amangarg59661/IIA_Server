@@ -1,4 +1,4 @@
-import { Card, message } from "antd";
+import { Card, message, Input, Modal } from "antd";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Heading from "../../../components/DKG_Heading";
 import CustomForm from "../../../components/DKG_CustomForm";
@@ -10,7 +10,7 @@ import axios from "axios";
 import { useSelector } from "react-redux";
 import CustomModal from "../../../components/CustomModal";
 import { useLocation } from "react-router-dom";
-import { Input } from 'antd'; 
+ 
 import GprnSearchDropdown from "../../../components/GprnSearchDropdown";
 const GoodsInspection = () => {
   const printRef = useRef();
@@ -23,6 +23,9 @@ const GoodsInspection = () => {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [submitBtnLoading, setSubmitBtnLoading] = useState(false);
+  const [remarksOpen, setRemarksOpen] = useState(false);
+const [resubmitRemarks, setResubmitRemarks] = useState("");
+const REINSPECTION_STATUS = "REJECTED PENDING REINSPECTION";
   const [formData, setFormData] = useState({
     gprnNo: processNo || "",
     materialDtlList: []
@@ -108,7 +111,9 @@ const handleGISearch = async () => {
     supplyExpectedDate: gprnDtls.supplyExpectedDate,
     poId: gprnDtls.poId,
     gprnNo:gprnDtls.processId,
-    consigneeDetail:gprnDtls.consigneeDetail
+    consigneeDetail:gprnDtls.consigneeDetail,
+    giStatus: giDtls.giStatus || gprnDtls.giStatus || '',
+    rejectionRemarks: giDtls.rejectionRemarks || gprnDtls.rejectionRemarks || ''
 
   };
 };
@@ -149,31 +154,63 @@ const handleGISearch = async () => {
   // const {userId} = useSelector(state => state.auth);
   const { userId, role } = useSelector(state => state.auth);
 
-  const onFinish = async () => {
-    // const payload = {...formData, createdBy: userId};
-    const payload = {...formData, createdBy: userId, role};
-    // const {data} = await axios.post("/api/process-controller/saveGi", payload);
+  // const onFinish = async () => {
+  //   // const payload = {...formData, createdBy: userId};
+  //   const payload = {...formData, createdBy: userId, role};
+  //   // const {data} = await axios.post("/api/process-controller/saveGi", payload);
+  //   try {
+  //     setSubmitBtnLoading(true);
+  //     const isUpdate = !!formData.giNo; 
+  //    const apiUrl = formData.giNo 
+  //     ? "/api/process-controller/updateGi"  // For update
+  //     : "/api/process-controller/saveGi";  // For create
+
+  //   const { data } = await axios.post(apiUrl, payload);
+
+  //     setFormData(prev => ({
+  //       ...prev,
+  //       giNo: data?.responseData?.processNo
+  //     }));
+
+  //     localStorage.removeItem("goodsInspectionDraft");
+  //    // setModalOpen(true);
+  //   if (isUpdate) {
+  //     message.success("Updated Successfully.");
+  //   } else {
+  //     setModalOpen(true);
+  //   }
+  //   } catch(error) {
+  //     message.error(error?.response?.data?.responseStatus?.message || "Failed to save Goods Inspection.");
+  //   } finally {
+  //     setSubmitBtnLoading(false);
+  //   }
+  // };
+  const submitGi = async (extra = {}) => {
+    const payload = {...formData, createdBy: userId, role, ...extra};
     try {
       setSubmitBtnLoading(true);
-      const isUpdate = !!formData.giNo; 
-     const apiUrl = formData.giNo 
-      ? "/api/process-controller/updateGi"  // For update
-      : "/api/process-controller/saveGi";  // For create
+      // const isUpdate = !!formData.giNo;
+      const isUpdate = !!formData.giNo && formData.giStatus !== REINSPECTION_STATUS;
+      const apiUrl = isUpdate
+        ? "/api/process-controller/updateGi"  // For update
+        : "/api/process-controller/saveGi";   // For create
 
-    const { data } = await axios.post(apiUrl, payload);
+      const { data } = await axios.post(apiUrl, payload);
 
       setFormData(prev => ({
         ...prev,
-        giNo: data?.responseData?.processNo
+        giNo: data?.responseData?.processNo,
+        giStatus: ""
       }));
-
+      setRemarksOpen(false);
+      setResubmitRemarks("");
       localStorage.removeItem("goodsInspectionDraft");
-     // setModalOpen(true);
-    if (isUpdate) {
-      message.success("Updated Successfully.");
-    } else {
-      setModalOpen(true);
-    }
+
+      if (isUpdate) {
+        message.success("Updated Successfully.");
+      } else {
+        setModalOpen(true);
+      }
     } catch(error) {
       message.error(error?.response?.data?.responseStatus?.message || "Failed to save Goods Inspection.");
     } finally {
@@ -181,6 +218,21 @@ const handleGISearch = async () => {
     }
   };
 
+  const onFinish = () => {
+    if (formData.giStatus === REINSPECTION_STATUS) {
+      setRemarksOpen(true);
+      return;
+    }
+    submitGi();
+  };
+
+  const handleResubmit = () => {
+    if (!resubmitRemarks.trim()) {
+      message.error("Please enter resubmission remarks.");
+      return;
+    }
+    submitGi({ resubmitRemarks: resubmitRemarks.trim() });
+  };
 
   const generalDtls = [
     {
@@ -722,6 +774,26 @@ const handleGISearch = async () => {
         />
       </CustomForm>
       <CustomModal isOpen={modalOpen} setIsOpen={setModalOpen} title="Goods Inspection" processNo={formData?.giNo} />
+    {/* </Card> */}
+          <CustomModal isOpen={modalOpen} setIsOpen={setModalOpen} title="Goods Inspection" processNo={formData?.giNo} />
+      <Modal
+        title="Resubmit for Re-inspection"
+        open={remarksOpen}
+        onOk={handleResubmit}
+        onCancel={() => setRemarksOpen(false)}
+        okText="Resubmit"
+        confirmLoading={submitBtnLoading}
+      >
+        {formData.rejectionRemarks && (
+          <p><b>Rejection remarks:</b> {formData.rejectionRemarks}</p>
+        )}
+        <Input.TextArea
+          rows={4}
+          placeholder="Enter remarks for resubmission"
+          value={resubmitRemarks}
+          onChange={(e) => setResubmitRemarks(e.target.value)}
+        />
+      </Modal>
     </Card>
   );
 };

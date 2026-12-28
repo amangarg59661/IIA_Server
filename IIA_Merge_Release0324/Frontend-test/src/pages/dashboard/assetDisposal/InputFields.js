@@ -1,4 +1,4 @@
-
+import dayjs from "dayjs";
 export const assetDisposalFields =(locations, isEditable)=> [    
     {
         heading: "Disposal Details",
@@ -199,6 +199,18 @@ export const assetDisposalFields =(locations, isEditable)=> [
                 label: "Reason For Disposal",
                 type: "text",
                 span: 2,
+                required: true
+            },
+            {
+                name: "earlyDisposalRemarks",
+                label: "Remarks (disposal before end of life)",
+                type: "text",
+                span: 4,
+                // per-row condition: only works if renderFormFields supports showIf
+                showIf: (row, formData) =>
+                    formData.disposalDate &&
+                    row.endOfLife &&
+                    dayjs(formData.disposalDate).isBefore(dayjs(row.endOfLife), "day"),
                 required: true
             }
         ]

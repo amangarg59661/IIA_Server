@@ -17,7 +17,7 @@ import com.astro.exception.BusinessException;
 import com.astro.exception.ErrorDetails;
 import com.astro.exception.InvalidInputException;
 import java.util.Objects;
-
+import com.astro.dto.workflow.MaterialPurchaseHistoryDTO;
 import com.astro.repository.*;
 import com.astro.repository.ProcurementModule.IndentCreation.IndentCreationRepository;
 import com.astro.repository.ProcurementModule.IndentCreation.IndentMaterialMappingRepository;
@@ -48,6 +48,8 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @Service
 public class IndentCreationServiceImpl implements IndentCreationService {
@@ -108,7 +110,9 @@ private PaymentVoucherReposiotry paymentVoucherReposiotry;
 
     @Autowired
     private com.astro.repository.ProcurementModule.PurchaseOrder.PurchaseOrderRepository purchaseOrderRepository;
-
+    @Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.astro.service.WorkflowService workflowService;
     // added by abhinav
     @Autowired
     private IndentAssignmentRepository indentAssignmentRepository;
@@ -943,8 +947,8 @@ if ("DRAFT".equals(old.getCurrentStatus())) {
     for (WorkflowTransition wt : pendingTransitions) {
         wt.setStatus("SUPERSEDED");
         wt.setNextAction(null);
-        wt.setRemarks("Superseded by new version: " + extractBaseIndentId(old.getIndentId())
-                + "/" + (old.getVersion() + 1));
+        // wt.setRemarks("Superseded by new version: " + extractBaseIndentId(old.getIndentId())
+        //         + "/" + (old.getVersion() + 1));
         workflowTransitionRepository.save(wt);
     }
     
@@ -1168,7 +1172,7 @@ j.setVendorNames((vn != null && !vn.isEmpty()) ? String.join(",", vn) : null);
         }
         if (!vendorList.isEmpty()) vendorNameRepository.saveAll(vendorList);
     }
-
+ workflowService.initiateWorkflow(newIndentId, "Indent Workflow", newIndent.getCreatedBy());
     return mapToResponseDTO(newIndent);
 }
 
@@ -1710,7 +1714,18 @@ jobResponse.setVendorNames(vendorNamesList);
                         .filter(wt -> wt.getNextRole() != null && !wt.getNextRole().isEmpty())
                         .count();
             }
+// Take the total from the branch configuration, not just the rows created so far
+if (!isFullyApproved && !isRejected
+        && pendingTransition != null
+        && pendingTransition.getBranchId() != null
+        && !"Indent Creator".equalsIgnoreCase(pendingTransition.getNextRole())) {
 
+    long upcoming = workflowService.getFutureApprovers(indentId).stream()
+            .filter(f -> "Upcoming".equals(f.getStatus()))
+            .count();
+
+    totalLevels = (int) (approvalsDone + 1 + upcoming); // +1 = current pending approver
+}
             response.setStatus(lastTransition != null ? lastTransition.getStatus() : "Pending");
             response.setProcessStage(lastTransition != null ? lastTransition.getNextRole() : null);
             response.setApprovalLevel((int) approvalsDone);
@@ -3209,7 +3224,8 @@ if (departmentPriceLimit== null ){
     }
 
     @Override
-    public List<com.astro.dto.workflow.MaterialPurchaseHistoryDTO> getMaterialPurchaseHistory(String materialCode) {
+    // public List<com.astro.dto.workflow.MaterialPurchaseHistoryDTO> getMaterialPurchaseHistory(String materialCode) {
+    public Page<MaterialPurchaseHistoryDTO> getMaterialPurchaseHistory(String materialCode, Pageable pageable) {
         if (materialCode == null || materialCode.trim().isEmpty()) {
             throw new InvalidInputException(new ErrorDetails(
                     AppConstant.ERROR_CODE_INVALID,
@@ -3219,8 +3235,8 @@ if (departmentPriceLimit== null ){
             ));
         }
 
-        List<com.astro.dto.workflow.MaterialPurchaseHistoryDTO> purchaseHistory
-                = purchaseOrderAttributesRepository.findPurchaseHistoryByMaterialCode(materialCode);
+        Page <com.astro.dto.workflow.MaterialPurchaseHistoryDTO> purchaseHistory
+                = purchaseOrderAttributesRepository.findPurchaseHistoryByMaterialCode(materialCode , pageable);
 
         if (purchaseHistory == null || purchaseHistory.isEmpty()) {
             throw new BusinessException(

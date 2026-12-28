@@ -16,6 +16,7 @@ public class GtMasterDto {
     private String receiverCustodianName;
 
     private String gtDate;
+    private Boolean isReturnToStore;
     private String status;
     private String createdBy;
     private List<GtDtl> materialDtlList;

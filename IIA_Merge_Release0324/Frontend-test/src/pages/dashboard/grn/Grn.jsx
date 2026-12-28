@@ -241,6 +241,8 @@ const Grn = () => {
 
               return {
                 ...grnMaterial,
+                                assetFlag: grnMaterial.assetFlag ?? giMaterial.assetFlag,
+
                 //   materialCode: giMaterial.materialCode || "",
                 //   materialDesc: giMaterial.materialDesc || "",
                 assetDesc: giMaterial.assetDesc || "",
@@ -394,7 +396,15 @@ const Grn = () => {
 //     },
 // ]
 
-const grvFields =(formData)=> [
+// const grvFields =(formData)=> [
+  const assetFieldNames = ["assetId", "assetCode", "assetDesc"];
+
+const grvFields =(formData)=> {
+  const hideAssetFields =
+    formData?.grnType === "GI" &&
+    formData?.materialDtlList?.some(m => m.assetFlag === false || m.assetFlag === 0);
+
+  return [
     {
         heading: "Order Details",
         colCnt: 4,
@@ -613,14 +623,16 @@ const grvFields =(formData)=> [
                 disabled: true,
                 required: true
             },
-        ]
+               ].filter((f) => !(hideAssetFields && assetFieldNames.includes(f.name)))
+
     },
     {
         heading: "Custodian Details",
         fieldList: [
             {
                 label: "Custodian Id",
-                name: "indentorName",
+                name: "custodianId",
+                // name: "indentorName",
                 disabled: true,
                 type: "text"
             }
@@ -633,6 +645,7 @@ const grvFields =(formData)=> [
         ]
     }
 ];
+};
 
 const igpGrnFields = [
     {

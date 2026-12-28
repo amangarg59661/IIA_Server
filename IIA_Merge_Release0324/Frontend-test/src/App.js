@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import Routes from './pages/route/Routes';
 import axios from 'axios';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { fetchMasters } from './store/slice/masterSlice';
 import store from './store';
 import { logout } from './store/slice/authSlice';
@@ -65,6 +65,7 @@ axios.interceptors.response.use(
       store.dispatch(logout());
       message.error('Session expired. Redirecting to login...');
       setTimeout(() => {
+        isLoggingOut = false;
         window.location.href = '/login';
       }, 1500);
     }
@@ -74,11 +75,14 @@ axios.interceptors.response.use(
 
 function App() {
   const dispatch = useDispatch();
-
+const token = useSelector((state) => state.auth?.token) || localStorage.getItem('token');
   useEffect(() => {
-    dispatch(fetchMasters());
-  }, [dispatch])
-
+  //   dispatch(fetchMasters());
+  // }, [dispatch])
+  if (token) {
+      dispatch(fetchMasters());
+    }
+  }, [dispatch, token]);
   return (
     <Routes />
   );

@@ -30,6 +30,11 @@ public class WorkflowController {
 
     }
 
+    //   @GetMapping("/api/workflows/{workflowId}/progress/{requestId}")
+    // public ResponseEntity<Object> workflowProgress(@PathVariable Integer workflowId, @PathVariable String requestId) {
+    //     return new ResponseEntity<Object>(ResponseBuilder.getSuccessResponse(workflowService.workflowProgress(workflowId, requestId)), HttpStatus.OK);
+    // }
+
     @GetMapping("/getTransitionsByWorkflowId")
     public ResponseEntity<Object> getTransitionsByWorkflowId(@RequestParam Integer workflowId) {
         return new ResponseEntity<Object>(ResponseBuilder.getSuccessResponse(workflowService.transitionsByWorkflowId(workflowId)), HttpStatus.OK);
@@ -76,8 +81,13 @@ public class WorkflowController {
     }
 
     @GetMapping("/allPendingRecords")
-    public ResponseEntity<Object> allPendingRecord(@RequestParam String roleName) {
-        return new ResponseEntity<Object>(ResponseBuilder.getSuccessResponse(workflowService.getPendingRecordsForRole(roleName)), HttpStatus.OK);
+    public ResponseEntity<Object> allPendingRecord(
+            @RequestParam String roleName,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return new ResponseEntity<Object>(ResponseBuilder.getSuccessResponse(workflowService.getPendingRecordsForRole(roleName, page, size)), HttpStatus.OK);
+    // public ResponseEntity<Object> allPendingRecord(@RequestParam String roleName) {
+    //     return new ResponseEntity<Object>(ResponseBuilder.getSuccessResponse(workflowService.getPendingRecordsForRole(roleName)), HttpStatus.OK);
     }
 
     @GetMapping("/allWorkflowTransition")

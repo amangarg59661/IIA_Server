@@ -8,6 +8,7 @@ import axios from "axios";
 import { useSelector } from "react-redux";
 import CustomModal from "../../../components/CustomModal";
 import { assetDisposalFields } from "./InputFields";
+import Btn from "../../../components/DKG_Btn";
 import AssetSearch from "../../../components/AssetSearch";
 import { renderFormFields } from "../../../utils/CommonFunctions";
 import dayjs from "dayjs";
@@ -25,7 +26,7 @@ const AssetDisposal = () => {
   const { userId, locationId } = useSelector((state) => state.auth);
   const { locationMaster, userMaster } = useSelector((state) => state.masters) || [];
 const [isEditable, setIsEditable] = useState(false);
-
+const [isDraft, setIsDraft] = useState(false);
   const formattedLocations = locationMaster?.map((item) => ({
     label: item.locationName,
     value: item.locationCode,
@@ -71,6 +72,7 @@ const [isEditable, setIsEditable] = useState(false);
           serialNo: item.serialNo, 
           modelNo: item.modelNo, 
           serialNumbers: item.serialNumbers || [],
+          endOfLife: item.endOfLife, 
         }));
         setAssetList(formattedAssets);
       }
@@ -86,7 +88,28 @@ const [isEditable, setIsEditable] = useState(false);
   useEffect(() => {
     populateAssetList();
   }, [populateAssetList]);
+const isEarly = (row) =>
+  formData.disposalDate &&
+  row.endOfLife &&
+  dayjs(formData.disposalDate).isBefore(dayjs(row.endOfLife), "day");
 
+const validateForSubmit = () => {
+  for (const row of formData.materialDtlList || []) {
+    if (!row.endOfLife) {
+      message.error(
+        `End of life is not set for asset ${row.assetCode}. Please update the asset details.`
+      );
+      return false;
+    }
+    if (isEarly(row) && !row.earlyDisposalRemarks?.trim()) {
+      message.error(
+        `Remarks are required for asset ${row.assetCode} (disposal before end of life).`
+      );
+      return false;
+    }
+  }
+  return true;
+};
   // Filter assets whenever search text or custodian changes
   useEffect(() => {
     const searchText = (formData.assetSearch || "").toLowerCase();
@@ -113,6 +136,7 @@ const handleAssetSearch = async (value) => {
   if (!value) {
     // Clear form if search is empty
     setFormData((prev) => ({ ...prev, materialDtlList: [], disposalDate: null, custodianId: userId?.toString() }));
+    setIsDraft(false);
     return;
   }
 
@@ -143,11 +167,17 @@ const handleAssetSearch = async (value) => {
 
       // Also update filteredAssetList if needed for asset table
       setFilteredAssetList(disposalData.materialDtlList || []);
-       if (disposalData.action === "Approved" && disposalData.status === "For Disposal") {
+       setIsDraft(disposalData.status === "Draft");
+      if (disposalData.action === "Approved" && disposalData.status === "For Disposal") {
         setIsEditable(true);
       } else {
         setIsEditable(false);
       }
+      //  if (disposalData.action === "Approved" && disposalData.status === "For Disposal") {
+      //   setIsEditable(true);
+      // } else {
+      //   setIsEditable(false);
+      // }
     } else {
       // No data found
       message.warning("No disposal found with this ID");
@@ -197,12 +227,17 @@ const handleAssetSearch = async (value) => {
       setSubmitBtnLoading(false);
     }
   };*/
-const onFinish = async () => {
+  const onFinish = async () => {
+  if (!formData.materialDtlList?.length) {
+    message.warning("Please add at least one asset.");
+    return;
+  }
+  if (!validateForSubmit()) return;
+
   const payload = {
     ...formData,
     locationId: formData.locationId || locationId,
     createdBy: userId,
-  
   };
 
   try {
@@ -210,8 +245,9 @@ const onFinish = async () => {
 
     let response;
     if (isEditable && formData.disposalId) {
-      response = await axios.put("/api/process-controller", payload);
+      response = await axios.put("/api/process-controller", payload); // see note below
     } else {
+      // also promotes a draft: payload carries the draft's numeric disposalId
       response = await axios.post("/api/asset/dispose", payload);
     }
 
@@ -221,8 +257,34 @@ const onFinish = async () => {
       disposalId: processNo || prev.disposalId,
     }));
 
-    localStorage.removeItem("assetDisposalDraft");
+    setIsDraft(false);
     setModalOpen(true);
+// const onFinish = async () => {
+//   const payload = {
+//     ...formData,
+//     locationId: formData.locationId || locationId,
+//     createdBy: userId,
+  
+//   };
+
+//   try {
+//     setSubmitBtnLoading(true);
+
+//     let response;
+//     if (isEditable && formData.disposalId) {
+//       response = await axios.put("/api/process-controller", payload);
+//     } else {
+//       response = await axios.post("/api/asset/dispose", payload);
+//     }
+
+//     const processNo = response?.data?.responseData?.processNo;
+//     setFormData((prev) => ({
+//       ...prev,
+//       disposalId: processNo || prev.disposalId,
+//     }));
+
+//     localStorage.removeItem("assetDisposalDraft");
+//     setModalOpen(true);
     message.success(
       isEditable
         ? "Asset Disposal updated successfully."
@@ -237,15 +299,42 @@ const onFinish = async () => {
     setSubmitBtnLoading(false);
   }
 };
+const onSaveDraft = async () => {
+  if (!formData.disposalDate || !(formData.locationId || locationId)) {
+    message.warning("Disposal date and field station are required to save a draft.");
+    return;
+  }
+  const payload = {
+    ...formData,
+    locationId: formData.locationId || locationId,
+    createdBy: userId,
+  };
+  try {
+    setSubmitBtnLoading(true);
+    const res = await axios.post("/api/asset/dispose-draft", payload);
+    const no = res?.data?.responseData?.processNo; // "INV/12"
+    setFormData((prev) => ({
+      ...prev,
+      disposalId: no ? Number(no.split("/")[1]) : prev.disposalId, // numeric, so a re-save updates the same draft
+    }));
+    setIsDraft(true);
+    message.success(`Draft saved as ${no}`);
+  } catch (error) {
+    message.error(
+      error?.response?.data?.responseStatus?.message || "Failed to save draft."
+    );
+  } finally {
+    setSubmitBtnLoading(false);
+  }
+};
 
-
-  useEffect(() => {
-    const draft = localStorage.getItem("assetDisposalDraft");
-    if (draft) {
-      setFormData(JSON.parse(draft));
-      message.success("Form loaded from draft.");
-    }
-  }, []);
+  // useEffect(() => {
+  //   const draft = localStorage.getItem("assetDisposalDraft");
+  //   if (draft) {
+  //     setFormData(JSON.parse(draft));
+  //     message.success("Form loaded from draft.");
+  //   }
+  // }, []);
 console.log(formData);
   return (
     <Card className="a4-container" ref={printRef}>
@@ -314,7 +403,7 @@ console.log(formData);
 
       <CustomForm formData={formData} onFinish={onFinish}>
         {renderFormFields(assetDisposalFields(formattedLocations,isEditable), handleChange, formData)}
-        <ButtonContainer
+        {/* <ButtonContainer
           onFinish={onFinish}
           formData={formData}
           draftDataName="assetDisposalDraft"
@@ -322,6 +411,19 @@ console.log(formData);
           submitBtnEnabled
           printBtnEnabled
           draftBtnEnabled
+          handlePrint={handlePrint}
+        /> */}
+                <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
+          <Btn onClick={onSaveDraft} loading={submitBtnLoading}>
+            {isDraft ? "Update Draft" : "Save Draft"}
+          </Btn>
+        </div>
+        <ButtonContainer
+          onFinish={onFinish}
+          formData={formData}
+          submitBtnLoading={submitBtnLoading}
+          submitBtnEnabled
+          printBtnEnabled
           handlePrint={handlePrint}
         />
       </CustomForm>

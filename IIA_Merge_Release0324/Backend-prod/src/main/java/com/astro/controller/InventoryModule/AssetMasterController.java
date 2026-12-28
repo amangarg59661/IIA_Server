@@ -50,7 +50,14 @@ public ResponseEntity<Object> getAllAssetDataForStorePerson() {
     // public String updateAssetMaster(@RequestBody AssetMasterDto request) {
     //     return assetMasterService.updateAssetMaster(request);
     // }
-
+// AssetMasterController
+@PostMapping("/dispose-draft")
+public ResponseEntity<Object> disposeDraft(@RequestBody AssetDisposalDto req) {
+    String res = assetMasterService.saveAssetDisposalDraft(req);
+    Map<String, String> response = new HashMap<>();
+    response.put("processNo", res);
+    return new ResponseEntity<Object>(ResponseBuilder.getSuccessResponse(response), HttpStatus.OK);
+}
     @PostMapping("/dispose")
     public ResponseEntity<Object> dispose(@RequestBody AssetDisposalDto req) {
         String res = assetMasterService.saveAssetDisposal(req);

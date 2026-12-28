@@ -160,7 +160,7 @@ serviceOrder.setParentSoId(null);
         List<ServiceOrderMaterial> serviceOrderMaterials = serviceOrderRequestDTO.getMaterials().stream()
                 .map(dto -> {
                     ServiceOrderMaterial material = new ServiceOrderMaterial();
-                    // material.setJobCode(dto.getJobCode());
+                    material.setJobCode(dto.getJobCode());
                     // material.setSoId(serviceOrderRequestDTO.getSoId());
                     material.setSoId(soId);
                     material.setJobDescription(dto.getJobDescription());
@@ -189,7 +189,7 @@ BigDecimal totalValue = serviceOrderMaterials.stream()
 serviceOrder.setTotalValueOfSo(totalValue);
         budgetService.checkBudgetForSo(soId, tenderId, serviceOrderMaterials);
         serviceOrderRepository.save(serviceOrder);
-
+        workflowService.initiateWorkflow(serviceOrder.getSoId(), "SO Workflow", serviceOrderRequestDTO.getCreatedBy());
         return mapToResponseDTO(serviceOrder);
     }
 
@@ -240,8 +240,8 @@ public ServiceOrderResponseDTO updateServiceOrder(String soId, ServiceOrderReque
     for (com.astro.entity.WorkflowTransition wt : pendingTransitions) {
         wt.setStatus("SUPERSEDED");
         wt.setNextAction(null);
-        wt.setRemarks("Superseded by new version: " + extractBaseSoId(old.getSoId())
-                + "/" + (old.getSoVersion() + 1));
+        // wt.setRemarks("Superseded by new version: " + extractBaseSoId(old.getSoId())
+        //         + "/" + (old.getSoVersion() + 1));
         workflowTransitionRepository.save(wt);
     }
 
@@ -915,6 +915,10 @@ public List<ServiceOrderResponseDTO> getSoVersionHistory(String soId) {
         response.setVendorsAccountName(ServiceOrder.getVendorsAccountName());
         response.setVendorId(ServiceOrder.getVendorId());
         response.setProjectName(ServiceOrder.getProjectName());
+        response.setSoVersion(ServiceOrder.getSoVersion());
+response.setIsActive(ServiceOrder.getIsActive());
+response.setParentSoId(ServiceOrder.getParentSoId());
+response.setTotalValueOfSo(ServiceOrder.getTotalValueOfSo());
         response.setIndentId(ServiceOrder.getIndentId());
         response.setWarranty(ServiceOrder.getWarranty());
         response.setDeliveryPeriod(ServiceOrder.getDeliveryPeriod());

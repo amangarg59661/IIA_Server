@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { message, Table, Button, Space } from 'antd';
+import { message, Table, Button, Space, Tag } from 'antd';
 import axios from 'axios';
 import TableComponent from '../../../components/DKG_Table';
 import { useSelector } from 'react-redux';
@@ -36,6 +36,7 @@ const GoodsTransferQueue = () => {
         apiUrl = '/api/process-controller/getRecevierPendingGt';
       } else if (role === 'Store Purchase Officer') {
         apiUrl = '/api/process-controller/getPendingGt';
+        
       }
 
       if (!apiUrl) return; // No API for other roles

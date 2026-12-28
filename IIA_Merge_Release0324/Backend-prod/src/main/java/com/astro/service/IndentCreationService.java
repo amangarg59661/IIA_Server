@@ -7,10 +7,13 @@ import com.astro.dto.workflow.ProcurementDtos.SreviceOrderDto.ApprovedSoListRepo
 import com.astro.dto.workflow.ProcurementDtos.TechnoMomReportDTO;
 import com.astro.entity.ProcurementModule.IndentCreation;
 import org.springframework.web.multipart.MultipartFile;
-
+import com.astro.dto.workflow.MaterialPurchaseHistoryDTO;
+import com.astro.dto.workflow.ProcurementDtos.IndentDto.IndentAssignmentResponseDto;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface IndentCreationService {
 
@@ -57,8 +60,11 @@ public interface IndentCreationService {
 
     public IndentCreationResponseDTO getIndentDataForTenderById(String indentId) throws IOException;
     // void releaseHoldIfRejected(String referenceId, String referenceType);
-    public List<com.astro.dto.workflow.MaterialPurchaseHistoryDTO> getMaterialPurchaseHistory(String materialCode);
-
+    // public List<com.astro.dto.workflow.MaterialPurchaseHistoryDTO> getMaterialPurchaseHistory(String materialCode);
+public Page<MaterialPurchaseHistoryDTO> getMaterialPurchaseHistory(
+    String materialCode,
+    Pageable pageable
+);
     public List<com.astro.dto.workflow.MaterialPurchaseHistoryDTO> getJobPurchaseHistory(String jobCode);
 
     IndentCreationResponseDTO saveIndentDraft(IndentCreationRequestDTO dto);

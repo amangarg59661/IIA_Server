@@ -10,7 +10,7 @@ import axios from "axios";
 import { useSelector } from "react-redux";
 import CustomModal from "../../../components/CustomModal";
 import { useLOVValues } from "../../../hooks/useLOVValues";
-
+import WorkflowProgress from "../../../components/WorkflowProgress";
 const Invoice = () => {
 const printRef = useRef();
   const handlePrint = useReactToPrint({
@@ -52,7 +52,10 @@ const printRef = useRef();
   const tdsSectionDropdown = tdsSectionLOV
     .filter(item => item.isActive === true)
     .map(item => ({ label: item.lovDisplayValue, value: item.lovValue }));
- 
+ const { lovValues: modeOfTransactionLOV } = useLOVValues(12, 'modeOfTransaction');
+const modeOfTransactionDropdown = modeOfTransactionLOV
+  .filter(item => item.isActive === true)
+  .map(item => ({ label: item.lovDisplayValue, value: item.lovValue }));
   useEffect(() => {
  /* const fetchPoIds = async () => {
     try {
@@ -787,6 +790,9 @@ const onFinish = async () => {
       currency: formData.currency,
       exchangeRate: formData.exchangeRate,
       status: formData.status,
+      modeOfTransaction: formData.currency && formData.currency !== "INR"
+        ? formData.modeOfTransaction || null
+        : null,
       remarks: formData.remarks,
       partialAmount : formData.partialAmount,
       totalAmount: formData.totalAmount,
@@ -889,6 +895,32 @@ const onFinish = async () => {
     }
   }, []);
   console.log(grnIds);
+   const currentInvoiceFields = invoiceFields(formData, poOptions, grnIds, setSelectedPoId, soOptions);
+  const finalInvoiceFields = [...currentInvoiceFields];
+  finalInvoiceFields.splice(1, 0, {
+    heading: "Status & Workflow",
+    colCnt: 4,
+    fieldList: [
+        {
+            name: "workflowProgress",
+            label: "",
+            type: "custom",
+            span: 4,
+            shouldShow: (data) => data.processId && data.currentStatus !== 'DRAFT',
+            render: () => (
+                <WorkflowProgress 
+                    workflowId={10} // Payment Voucher Workflow ID
+                    requestId={formData.processId} 
+                    currentStatus={formData.currentStatus}
+                    isFullyApproved={formData.isFullyApproved}
+                    pendingWith={formData.pendingWith}
+                    createdDate={formData.createdDate}
+                    creatorRole="Payment Voucher Creator"
+                />
+            )
+        }
+    ]
+  });
   return (
     <Card className="a4-container" ref={printRef}>
       <Heading title="Invoice" />
@@ -897,7 +929,7 @@ const onFinish = async () => {
         
         {/* {renderFormFields(invoiceFields(formData, poOptions, grnIds, setSelectedPoId, soOptions, cpOptions), handleChange, formData, "", null, setFormData, handleSearch)} */}
         {/* {renderFormFields(invoiceFields(formData, poOptions, grnIds, setSelectedPoId, soOptions, cpOptions, setFormData, tdsSectionDropdown, recomputeNetAmount, handleSearchVoucher, searchDone), handleChange, formData, "", null, setFormData, handleSearch)} */}
-{renderFormFields(invoiceFields(formData, poOptions, grnIds, setSelectedPoId, soOptions, cpOptions, setFormData, tdsSectionDropdown, recomputeNetAmount, handleSearchVoucher, searchDone, inspectionIds), handleChange, formData, "", null, setFormData, handleSearch)}
+{renderFormFields(invoiceFields(formData, poOptions, grnIds, setSelectedPoId, soOptions, cpOptions, setFormData, tdsSectionDropdown, recomputeNetAmount, handleSearchVoucher, searchDone, inspectionIds, modeOfTransactionDropdown), handleChange, formData, "", null, setFormData, handleSearch)}
         
         {/* {renderFormFields(grvFields, handleChange, formData, "", null, setFormData, handleSearch)} */}
         <ButtonContainer

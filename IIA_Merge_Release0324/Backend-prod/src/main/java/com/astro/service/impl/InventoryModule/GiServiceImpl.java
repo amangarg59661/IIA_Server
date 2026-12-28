@@ -122,25 +122,61 @@ if (gprnForCheck != null && !isGprnAccessibleToUser(gprnForCheck, req.getCreated
 }
         SaveGprnDto gprnDto = gprnService.getGprnDtls(req.getGprnNo());
 
-        Optional<GiMasterEntity> existingGi = gimr.findByGprnSubProcessId(gprn);
-        if (existingGi.isPresent()) {
+        // Optional<GiMasterEntity> existingGi = gimr.findByGprnSubProcessId(gprn);
+        // if (existingGi.isPresent()) {
+        //     GiMasterEntity oldGi = existingGi.get();
+        //     if ("REJECTED PENDING REINSPECTION".equals(oldGi.getStatus())) {
+        //         gimdr.deleteByInspectionSubProcessId(oldGi.getInspectionSubProcessId());
+        //         gicdr.deleteByInspectionSubProcessId(oldGi.getInspectionSubProcessId());
+        //         gimr.delete(oldGi);
+        //         gimr.flush();
+        //     } else {
+        //         throw new BusinessException(new ErrorDetails(
+        //                 AppConstant.ERROR_CODE_RESOURCE,
+        //                 AppConstant.ERROR_TYPE_CODE_RESOURCE,
+        //                 AppConstant.ERROR_TYPE_RESOURCE,
+        //                 "GI already exists for this GPRN with status: " + oldGi.getStatus()));
+        //     }
+        // }
+
+        // ModelMapper mapper = new ModelMapper();
+        // GiMasterEntity gime = new GiMasterEntity();
+                Optional<GiMasterEntity> existingGi = gimr.findByGprnSubProcessId(gprn);
+        boolean isResubmit = existingGi.isPresent();
+        if (isResubmit) {
             GiMasterEntity oldGi = existingGi.get();
-            if ("REJECTED PENDING REINSPECTION".equals(oldGi.getStatus())) {
-                gimdr.deleteByInspectionSubProcessId(oldGi.getInspectionSubProcessId());
-                gicdr.deleteByInspectionSubProcessId(oldGi.getInspectionSubProcessId());
-                gimr.delete(oldGi);
-                gimr.flush();
-            } else {
+            if (!"REJECTED PENDING REINSPECTION".equals(oldGi.getStatus())) {
                 throw new BusinessException(new ErrorDetails(
                         AppConstant.ERROR_CODE_RESOURCE,
                         AppConstant.ERROR_TYPE_CODE_RESOURCE,
                         AppConstant.ERROR_TYPE_RESOURCE,
                         "GI already exists for this GPRN with status: " + oldGi.getStatus()));
             }
+            if (req.getResubmitRemarks() == null || req.getResubmitRemarks().isBlank()) {
+                throw new InvalidInputException(new ErrorDetails(
+                        AppConstant.USER_INVALID_INPUT,
+                        AppConstant.ERROR_TYPE_CODE_VALIDATION,
+                        AppConstant.ERROR_TYPE_VALIDATION,
+                        "Resubmission remarks are mandatory."));
+            }
+
+            var assetIds = gimdr.findByInspectionSubProcessId(oldGi.getInspectionSubProcessId())
+                    .stream()
+                    .map(GiMaterialDtlEntity::getAssetId)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .toList();
+
+            gimdr.deleteByInspectionSubProcessId(oldGi.getInspectionSubProcessId());
+            gicdr.deleteByInspectionSubProcessId(oldGi.getInspectionSubProcessId());
+            gimdr.flush();
+            gicdr.flush();
+            assetIds.forEach(amr::deleteById);
         }
 
         ModelMapper mapper = new ModelMapper();
-        GiMasterEntity gime = new GiMasterEntity();
+        GiMasterEntity gime = existingGi.orElseGet(GiMasterEntity::new);
+        gime.setSpoRejectionReason(null);
         gime.setCommissioningDate(CommonUtils.convertStringToDateObject(req.getCommissioningDate()));
         gime.setInstallationDate(CommonUtils.convertStringToDateObject(req.getCommissioningDate()));
         gime.setGprnProcessId(extractProcessId(req.getGprnNo()));
@@ -403,8 +439,10 @@ if (gprnForCheck != null && !isGprnAccessibleToUser(gprnForCheck, req.getCreated
         GiWorkflowStatus workflowStatus = new GiWorkflowStatus();
         workflowStatus.setProcessId("INV" + gime.getGprnProcessId());
         workflowStatus.setSubProcessId(gime.getInspectionSubProcessId());
-        workflowStatus.setAction("Created");
-        workflowStatus.setRemarks("GI Created");
+        // workflowStatus.setAction("Created");
+                workflowStatus.setAction(isResubmit ? "RESUBMITTED" : "Created");
+        workflowStatus.setRemarks(isResubmit ? req.getResubmitRemarks().trim() : "GI Created");
+        // workflowStatus.setRemarks("GI Created");
         workflowStatus.setCreatedBy(req.getCreatedBy());
         workflowStatus.setCreateDate(LocalDateTime.now());
 
