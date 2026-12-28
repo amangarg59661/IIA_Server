@@ -19,6 +19,7 @@ public class TenderEvaluationStatusDto {
     private BigDecimal totalTenderValue;
     private String approvedVendorId;
     private String approvedVendorName;
+    private String questionFileName;
     private String approvalRemarks;
     private Boolean vendorPortalRegistered;
 
@@ -98,6 +99,7 @@ public class TenderEvaluationStatusDto {
         private String memberName;
         private String vendorId;
         private String remarks;
+        private String questionFileName;
         private LocalDateTime requestedAt;
     }
 }

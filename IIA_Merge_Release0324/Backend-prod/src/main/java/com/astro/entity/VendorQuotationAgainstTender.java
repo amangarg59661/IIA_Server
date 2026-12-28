@@ -44,6 +44,8 @@ public class VendorQuotationAgainstTender {
     private String createdBy;
     @Column(name = "acceptance_status")
     private String acceptanceStatus;
+    @Column(name = "question_file_name", length = 500)
+    private String questionFileName;
 
     @CreatedDate
     private LocalDateTime createdDate;

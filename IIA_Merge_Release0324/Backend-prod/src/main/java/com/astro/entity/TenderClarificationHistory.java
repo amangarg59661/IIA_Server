@@ -82,4 +82,7 @@ public class TenderClarificationHistory {
     @LastModifiedDate
     @Column(name = "update_date")
     private LocalDateTime updateDate;
+
+    @Column(name = "question_file_name", length = 500)
+    private String questionFileName;
 }

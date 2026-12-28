@@ -27,6 +27,8 @@ public class TenderEvaluation {
     private String uploadQualifiedVendorsFileName;
     @Column(length = 500)
     private String uploadTechnicallyQualifiedVendorsFileName;
+    @Column(name = "clarification_question_file_name", length = 500)
+    private String questionFileName;
     @Column(length = 500)
     private String uploadCommeriallyQualifiedVendorsFileName;
     @Column(length = 500)
