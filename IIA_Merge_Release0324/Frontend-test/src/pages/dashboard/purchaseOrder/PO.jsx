@@ -108,7 +108,7 @@ const [selectedVersionIdx, setSelectedVersionIdx] = useState(0);
           ifscCode: vendor.ifscCode,
           swiftCode: vendor.swiftCode,
           vendorType: vendor.vendorType,
-          accountName: vendor.vendorName,
+          bankName: vendor.bankName,
         })
       );
       setVendors(formattedVendors);
