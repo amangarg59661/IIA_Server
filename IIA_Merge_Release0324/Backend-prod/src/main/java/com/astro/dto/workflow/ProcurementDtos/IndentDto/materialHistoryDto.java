@@ -14,5 +14,7 @@ public class materialHistoryDto {
     private String poId;
     private String createdDate;
     private String vendorName;
+    private String indentCreatorName;
+private String indentStage;
 
 }

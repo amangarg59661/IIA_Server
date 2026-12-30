@@ -14,7 +14,30 @@ import { useLocation } from "react-router-dom";
 import PoFormat from "../../../utils/Po-Format";
 import { useLOVValues } from "../../../hooks/useLOVValues";
 import WorkflowProgress from "../../../components/WorkflowProgress";
+const calculateLineAmounts = (item) => {
+  const isForeign = item.currency && item.currency !== "INR";
+  const rate = parseFloat(item.rate || 0);
+  const exchangeRate = parseFloat(item.exchangeRate || 0);
 
+  const baseRate = isForeign ? rate * (exchangeRate || 1) : rate;
+  const baseAmount = baseRate * parseFloat(item.quantity || 0);
+
+  const gstAmount = baseAmount * (parseFloat(item.gst || 0) / 100);
+  const duties = parseFloat(item.duties || 0);
+  const freight = parseFloat(item.freightCharge || 0);
+  const gstOnDuties = duties * (parseFloat(item.gstDuties || 0) / 100);
+  const gstOnFreight = freight * (parseFloat(item.gstFreight || 0) / 100);
+
+  return {
+    ...item,
+    inrEquivalent:
+      isForeign && rate > 0 && exchangeRate > 0 ? (rate * exchangeRate).toFixed(2) : "",
+    gstAmount: gstAmount.toFixed(2),
+    estimatedItemTotal: (
+      baseAmount + gstAmount + duties + freight + gstOnDuties + gstOnFreight
+    ).toFixed(2),
+  };
+};
 const PO = () => {
   const printRef = useRef();
   const [modalOpen, setModalOpen] = useState(false);
@@ -268,7 +291,7 @@ const allMaterials = (tenderDto.indentResponseDTO || []).flatMap(
       setFormData((prev) => ({
         ...prev,
         tenderId,
-        materialDtlList: allMaterials,
+        materialDtlList: allMaterials.map(calculateLineAmounts),
         incoTerms: tenderDto.incoTerms,
         paymentTerms: tenderDto.paymentTerms,
          indentorName: tenderDto.indentResponseDTO?.[0]?.indentorName || "",
@@ -279,7 +302,7 @@ const allMaterials = (tenderDto.indentResponseDTO || []).flatMap(
         vendorAddress: selectedVendor?.address || "",
         vendorAccountNumber: selectedVendor?.accountNumber || "",
         vendorsIfscCode: selectedVendor?.ifscCode || "",
-        vendorAccountName: selectedVendor?.accountName || "",
+        vendorAccountName: selectedVendor?.bankName || "",
       }));
     } catch (error) {
       console.error("Tender selection error:", error);
@@ -457,7 +480,7 @@ const allMaterials = (tenderDto.indentResponseDTO || []).flatMap(
         vendorsIfscCode: selectedVendor?.ifscCode || "",
         vendorSwiftCode: selectedVendor?.swiftCode || "",
         vendorType: selectedVendor?.vendorType || "",
-        vendorAccountName: selectedVendor?.accountName || "",
+        vendorAccountName: selectedVendor?.bankName || "",
       }));
       return;
     }
@@ -491,58 +514,65 @@ const allMaterials = (tenderDto.indentResponseDTO || []).flatMap(
         vendorsIfscCode: selectedVendor?.ifscCode || "",
         vendorSwiftCode: selectedVendor?.swiftCode || "",
         vendorType: selectedVendor?.vendorType || "",
-        vendorAccountName: selectedVendor?.accountName || "",
+        vendorAccountName: selectedVendor?.bankName || "",
       }));
     }
     if (Array.isArray(name)) {
       const [section, index, field] = name;
       if (section === "materialDtlList") {
-        setFormData((prev) => {
-          const updated = [...(prev.materialDtlList || [])];
-          updated[index] = { ...updated[index], [field]: value };
-          const item = updated[index];
-          const rate = parseFloat(item.rate || 0);
-          const exchangeRate = parseFloat(item.exchangeRate || 0);
+  setFormData((prev) => {
+    const updated = [...(prev.materialDtlList || [])];
+    updated[index] = calculateLineAmounts({ ...updated[index], [field]: value });
+    return { ...prev, materialDtlList: updated };
+  });
+}
+//       if (section === "materialDtlList") {
+//         setFormData((prev) => {
+//           const updated = [...(prev.materialDtlList || [])];
+//           updated[index] = { ...updated[index], [field]: value };
+//           const item = updated[index];
+//           const rate = parseFloat(item.rate || 0);
+//           const exchangeRate = parseFloat(item.exchangeRate || 0);
 
-      if (item.currency && item.currency !== "INR" && rate > 0 && exchangeRate > 0) {
-        updated[index].inrEquivalent = (rate * exchangeRate).toFixed(2);
-      } else {
-        updated[index].inrEquivalent = "";
-      }
-      // Per-item estimated total in INR
-const baseRate   = item.currency && item.currency !== "INR"
-  ? parseFloat(item.rate || 0) * parseFloat(item.exchangeRate || 1)
-  : parseFloat(item.rate || 0);
-const baseAmount = baseRate * parseFloat(item.quantity || 0);
+//       if (item.currency && item.currency !== "INR" && rate > 0 && exchangeRate > 0) {
+//         updated[index].inrEquivalent = (rate * exchangeRate).toFixed(2);
+//       } else {
+//         updated[index].inrEquivalent = "";
+//       }
+//       // Per-item estimated total in INR
+// const baseRate   = item.currency && item.currency !== "INR"
+//   ? parseFloat(item.rate || 0) * parseFloat(item.exchangeRate || 1)
+//   : parseFloat(item.rate || 0);
+// const baseAmount = baseRate * parseFloat(item.quantity || 0);
 
-const gstAmount = baseAmount * parseFloat(item.gst / 100 || 0);
-updated[index].gstAmount = gstAmount.toFixed(2);
+// const gstAmount = baseAmount * parseFloat(item.gst / 100 || 0);
+// updated[index].gstAmount = gstAmount.toFixed(2);
 
-const dutiesAmount = baseAmount * parseFloat(item.duties / 100 || 0);
-const freightCharge = parseFloat(item.freightCharge || 0);
-const gstDutiesAmount = dutiesAmount * parseFloat(item.gstDuties / 100 || 0);
-const gstFreightAmount = freightCharge * parseFloat(item.gstFreight / 100 || 0);
+// const dutiesAmount = parseFloat(item.duties || 0);
+// const freightCharge = parseFloat(item.freightCharge || 0);
+// const gstDutiesAmount = dutiesAmount * parseFloat(item.gstDuties / 100 || 0);
+// const gstFreightAmount = freightCharge * parseFloat(item.gstFreight / 100 || 0);
 
-updated[index].estimatedItemTotal = (
-  baseAmount
-  + gstAmount
-  + dutiesAmount
-  + freightCharge
-  + gstDutiesAmount
-  + gstFreightAmount
-).toFixed(2);
 // updated[index].estimatedItemTotal = (
 //   baseAmount
-//   +gstAmount
-//   + parseFloat(item.duties || 0)  + parseFloat(item.gstDuties || 0)
-//   + parseFloat(item.freightCharge || 0) + parseFloat(item.gstFreight || 0)
-//   - parseFloat(item.buyBackAmount || 0)
+//   + gstAmount
+//   + dutiesAmount
+//   + freightCharge
+//   + gstDutiesAmount
+//   + gstFreightAmount
 // ).toFixed(2);
+// // updated[index].estimatedItemTotal = (
+// //   baseAmount
+// //   +gstAmount
+// //   + parseFloat(item.duties || 0)  + parseFloat(item.gstDuties || 0)
+// //   + parseFloat(item.freightCharge || 0) + parseFloat(item.gstFreight || 0)
+// //   - parseFloat(item.buyBackAmount || 0)
+// // ).toFixed(2);
 
      
-          return { ...prev, materialDtlList: updated };
-        });
-      }
+//           return { ...prev, materialDtlList: updated };
+//         });
+//       }
     } else {
       setFormData((prev) => ({ ...prev, [name]: value }));
     }
@@ -798,7 +828,9 @@ const canCancelPo =
          indentorName: responseData?.indentorName || prev.indentorName || "",
   buyBack: responseData?.buyBack === true,
   buyBackAmount: responseData?.buyBack === true ? (responseData?.buyBackAmount || "") : "",
-        materialDtlList: responseData?.purchaseOrderAttributes || [],
+    materialDtlList: (responseData?.purchaseOrderAttributes || []).map(calculateLineAmounts),
+
+        // materialDtlList: responseData?.purchaseOrderAttributes || [],
         comparativeStatementFileName: Array.isArray(responseData?.comparativeStatementFileNameList)
           ? responseData.comparativeStatementFileNameList
           : [],

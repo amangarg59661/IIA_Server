@@ -3,9 +3,21 @@ import logo from "../assets/images/iia-logo.png";
 
 const TenderPrintFormat = forwardRef(({ data = {} }, ref) => {
   // const materials = data.materialDetails || [];
-  const materials = (data.indentResponseDTO || []).flatMap((indent) => [
-  ...(indent.materialDetails || []),
-  ...(indent.jobDetails || []),
+//   const materials = (data.indentResponseDTO || []).flatMap((indent) => [
+//   ...(indent.materialDetails || []),
+//   ...(indent.jobDetails || []),
+// ]);
+const root = data.responseData || data;
+
+const indentList = root.indentResponseDTO?.length
+  ? root.indentResponseDTO                        // source 1: nested in tender
+  : [root.indentData || root.indent || root]      // source 2: separate or merged indent
+      .flat()
+      .map((i) => i?.responseData || i);
+
+const materials = indentList.flatMap((indent) => [
+  ...(indent?.materialDetails || []),
+  ...(indent?.jobDetails || []),
 ]);
 const vendors = [
   ...new Set(

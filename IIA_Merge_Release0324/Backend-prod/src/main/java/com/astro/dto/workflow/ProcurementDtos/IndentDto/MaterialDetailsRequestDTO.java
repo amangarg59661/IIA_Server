@@ -15,6 +15,7 @@ public class MaterialDetailsRequestDTO {
     private String uom;
    // private BigDecimal totalPrice;
     private String budgetCode;
+    private String importedOrIndigenous;
     private String materialCategory;
     private String materialSubCategory;
    // private String materialAndJob;

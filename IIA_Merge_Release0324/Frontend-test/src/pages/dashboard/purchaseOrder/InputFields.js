@@ -284,7 +284,7 @@ export const PoDetails = [
 
         {
             name: "duties",
-            label: "Duties",
+            label: "Duties Amount (INR)",
             type: "text",
         },
         {
@@ -296,7 +296,7 @@ export const PoDetails = [
         },
         {
             name: "freightCharge",
-            label: "Freight Charges",
+            label: "Freight Charges Amount (INR) ",
             type: "text", 
             span: 3
         },
@@ -502,7 +502,7 @@ export const PoDetails = [
         },
         {
             name: "vendorAccountName",
-            label: "Vendor A/C Name",
+            label: "Bank Name",
             type: "text",
             required: true,
             disabled: true,

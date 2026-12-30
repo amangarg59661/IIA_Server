@@ -153,7 +153,7 @@ public class TenderRequest {
     private String currentStatus;
 
     @Column(name = "special_terms_conditions", columnDefinition = "TEXT")
-private String specialTermsConditions;
+private String specialTermsAndConditions;
     // ADD these two fields
 @Column(name = "is_active")
 private Boolean isActive = true;

@@ -86,4 +86,7 @@ public class MaterialDetails {
     @Column(name = "update_date")
     private LocalDateTime updateDate;
 
+    @Column(name = "imported_or_indigenous")
+    private String importedOrIndigenous;
+
 }

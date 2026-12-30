@@ -17,6 +17,7 @@ public class MaterialDetailsResponseDTO {
     private String budgetCode;
     private String materialCategory;
     private String materialSubCategory;
+    private String importedOrIndigenous;
   //  private String materialAndJob;
     private String modeOfProcurement;
     private String currency;

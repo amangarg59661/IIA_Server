@@ -341,6 +341,53 @@ const ResubmittedTag = ({ record }) =>
     </Tag>
   ) : null;
 // data, loading, and refetchData are now provided by the parent Queue1.
+const ApproveButton = ({ onApprove, label = "Approve", buttonProps = { type: "link" } }) => {
+  const [open, setOpen] = useState(false);
+  const [remarks, setRemarks] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleOpenChange = (visible) => {
+    setOpen(visible);
+    if (!visible) setRemarks("");
+  };
+
+  const handleSubmit = async () => {
+    setSubmitting(true);
+    const ok = await onApprove(remarks.trim());
+    setSubmitting(false);
+    if (ok !== false) handleOpenChange(false);
+  };
+
+  return (
+    <Popover
+      title="Approve"
+      trigger="click"
+      open={open}
+      onOpenChange={handleOpenChange}
+      content={
+        <div style={{ padding: 12, width: 300 }}>
+          <Input.TextArea
+            placeholder="Approval Remarks"
+            rows={3}
+            value={remarks}
+            onChange={(e) => setRemarks(e.target.value)}
+          />
+          <Button
+            type="primary"
+            onClick={handleSubmit}
+            loading={submitting}
+            disabled={!remarks.trim()}
+            style={{ marginTop: 8 }}
+          >
+            Submit
+          </Button>
+        </div>
+      }
+    >
+      <Button {...buttonProps}>{label}</Button>
+    </Popover>
+  );
+};
 // QueueRequest no longer fetches from the API itself.
 const QueueRequest = ({ workflowId, requestType, data = [], loading = false, refetchData }) => {
   const auth = useSelector((state) => state.auth);
@@ -576,7 +623,7 @@ const handleReassign = async () => {
   };
 
   // Handle single approve
-  const handleApprove = async (record) => {
+  const handleApprove = async (record, remarks) => {
     try {
       if (record.workflowName === "Vendor Workflow") {
         await axios.post("/api/vendor-master-util/performAction", {
@@ -603,14 +650,14 @@ const handleReassign = async () => {
         const workflowTransitionId = record.workflowTransitionId;
         if (!workflowTransitionId) {
           message.error("Workflow transition ID not found for this request.");
-          return;
+          return false;
         }
 
         const payload = {
           action: "APPROVED",
           actionBy: actionPerformer,
           assignmentRole: null,
-          remarks: "Approved successfully",
+         remarks,
           requestId: record.requestId,
           workflowTransitionId: record.workflowTransitionId,
           roleName: auth.role,
@@ -623,9 +670,15 @@ const handleReassign = async () => {
     } catch (error) {
       message.error("Failed to approve");
       console.error("Approval error:", error);
+      return false;
     }
   };
-
+  const renderApprove = (record) =>
+    ["Vendor Workflow", "Material Workflow", "Job Workflow"].includes(record.workflowName) ? (
+      <Button type="link" onClick={() => handleApprove(record)}>Approve</Button>
+    ) : (
+      <ApproveButton onApprove={(remarks) => handleApprove(record, remarks)} />
+    );
   // Fetch version history based on workflow type
   const fetchVersionHistory = async (record) => {
     if (!record?.requestId) {
@@ -1206,9 +1259,10 @@ case 2:
 
         return (
           <Space>
-            <Button type="link" onClick={() => handleApprove(record)}>
+            {/* <Button type="link" onClick={() => handleApprove(record)}>
               Approve
-            </Button>
+            </Button> */}
+            {renderApprove(record)}
 
             <Popover
               content={
@@ -2009,10 +2063,10 @@ const WORKFLOW_IDS_WITHOUT_Mat = [1,2,3,4,5,6,7,8,10];
 
               return (
                 <Space>
-                  <Button type="link" onClick={() => handleApprove(record)}>
+                  {/* <Button type="link" onClick={() => handleApprove(record)}>
                     Approve
-                  </Button>
-
+                  </Button> */}
+{renderApprove(record)}
                   <Popover
                     content={
                       <div style={{ padding: 12 }}>

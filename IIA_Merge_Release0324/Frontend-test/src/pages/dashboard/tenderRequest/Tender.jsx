@@ -1221,7 +1221,7 @@ useEffect(() => {
           span: 1
         },
         {
-          name: "SpecialTermsAndConditions",
+          name: "specialTermsAndConditions",
           label: "Special Terms & Conditions",
           type: "text",
           span: 1
@@ -1582,6 +1582,7 @@ useEffect(() => {
             { key: 'lastDateOfSubmission', label: 'Last Date of Submission' },
             { key: 'applicableTaxes',      label: 'Applicable Taxes' },
             { key: 'incoTerms',            label: 'Inco Terms' },
+            { key: 'specialTermsAndConditions', label: 'Special Terms & Conditions' },
             { key: 'paymentTerms',         label: 'Payment Terms' },
             { key: 'ldClause',             label: 'LD Clause' },
             { key: 'projectName',          label: 'Project Name' },
