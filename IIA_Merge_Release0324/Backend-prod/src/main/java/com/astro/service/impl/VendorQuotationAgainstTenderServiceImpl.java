@@ -654,25 +654,108 @@ public ChangePasswordResponseDto changePassword(ChangePasswordRequestDto request
     @Override
     public List<QuotationViewHistoryDto> getVendorHistory(String tenderId, String vendorId) {
         List<VendorQuotationAgainstTender> list =
-                vendorQuotationAgainstTenderRepository.findAllByTenderIdAndVendorIdOrderByCreatedDateDesc(tenderId, vendorId);
+        vendorQuotationAgainstTenderRepository.findAllByTenderIdAndVendorIdOrderByCreatedDateDesc(tenderId, vendorId);
 
+if (list.isEmpty()) {
+    throw new BusinessException(new ErrorDetails(
+            AppConstant.ERROR_CODE_RESOURCE,
+            AppConstant.ERROR_TYPE_CODE_RESOURCE,
+            AppConstant.ERROR_TYPE_RESOURCE,
+            "No quotation history found for this vendor and tender"
+    ));
+}
 
-        if (list.isEmpty()) {
-            throw new BusinessException(new ErrorDetails(
-                    AppConstant.ERROR_CODE_RESOURCE,
-                    AppConstant.ERROR_TYPE_CODE_RESOURCE,
-                    AppConstant.ERROR_TYPE_RESOURCE,
-                    "No quotation history found for this vendor and tender"
-            ));
-        }
+List<QuotationViewHistoryDto> result = new ArrayList<>();
 
-          return list.stream().map(quotation -> {
+// Submissions and final outcome, without internal remarks
+// for (VendorQuotationAgainstTender q : list) {
+//     QuotationViewHistoryDto dto = new QuotationViewHistoryDto();
+//     dto.setKey("Q" + q.getId());
+//     dto.setStatus("SUBMITTED");
+//     dto.setDate(q.getCreatedDate());
+//     result.add(dto);
+
+//     if (Boolean.TRUE.equals(q.getIsLatest())
+// Oldest first: it's a new submission only when the files change
+List<VendorQuotationAgainstTender> oldestFirst = new ArrayList<>(list);
+Collections.reverse(oldestFirst);
+String lastTech = null;
+String lastPrice = null;
+
+for (VendorQuotationAgainstTender q : oldestFirst) {
+    String tech = q.getQuotationFileName();
+    String price = q.getPriceBidFileName();
+
+    if ((tech != null || price != null)
+            && (!Objects.equals(tech, lastTech) || !Objects.equals(price, lastPrice))) {
+        QuotationViewHistoryDto dto = new QuotationViewHistoryDto();
+        dto.setKey("Q" + q.getId());
+        dto.setStatus("SUBMITTED");
+        dto.setDate(q.getCreatedDate());
+        dto.setQuotationFileName(tech);
+        dto.setPriceBidFileName(price);
+        result.add(dto);
+        lastTech = tech;
+        lastPrice = price;
+    }
+
+    if (Boolean.TRUE.equals(q.getIsLatest())
+            && ("Completed".equalsIgnoreCase(q.getStatus()) || "REJECTED".equalsIgnoreCase(q.getStatus()))) {
+        QuotationViewHistoryDto outcome = new QuotationViewHistoryDto();
+        outcome.setKey("O" + q.getId());
+        outcome.setStatus(q.getStatus());
+        outcome.setDate(q.getUpdatedDate());
+        result.add(outcome);
+    }
+}
+
+// Questions sent to this vendor
+clarificationHistoryRepository.findByTenderIdOrderByRequestedAtDesc(tenderId).stream()
+        .filter(h -> vendorId.equals(h.getTargetVendorId()))
+        .filter(h -> "VENDOR".equals(h.getClarificationTarget())
+                || "ALL_VENDORS".equals(h.getClarificationTarget()))
+        .forEach(h -> {
+            // Never expose text written by staff, or by another vendor
+            boolean answered = "VENDOR".equalsIgnoreCase(h.getRespondedByRole())
+                    && vendorId.equals(h.getRespondedById());
+
             QuotationViewHistoryDto dto = new QuotationViewHistoryDto();
-            dto.setStatus(quotation.getStatus());
-            dto.setRemarks(quotation.getRemarks());
-            dto.setDate(quotation.getCreatedDate());
-            return dto;
-        }).collect(Collectors.toList());
+            dto.setKey("C" + h.getId());
+            dto.setStatus(answered ? "RESPONDED"
+                    : h.getRespondedAt() == null ? "CHANGE_REQUESTED" : "CLOSED");
+            dto.setRemarks(h.getQuestionRemarks());
+            dto.setQuestionFileName(h.getQuestionFileName());
+            if (answered) {
+                dto.setResponseText(h.getResponseText());
+                dto.setResponseFileName(h.getResponseFileName());
+            }
+            dto.setDate(answered ? h.getRespondedAt() : h.getRequestedAt());
+            result.add(dto);
+        });
+
+result.sort(Comparator.comparing(QuotationViewHistoryDto::getDate,
+        Comparator.nullsLast(Comparator.reverseOrder())));
+return result;
+        // List<VendorQuotationAgainstTender> list =
+        //         vendorQuotationAgainstTenderRepository.findAllByTenderIdAndVendorIdOrderByCreatedDateDesc(tenderId, vendorId);
+
+
+        // if (list.isEmpty()) {
+        //     throw new BusinessException(new ErrorDetails(
+        //             AppConstant.ERROR_CODE_RESOURCE,
+        //             AppConstant.ERROR_TYPE_CODE_RESOURCE,
+        //             AppConstant.ERROR_TYPE_RESOURCE,
+        //             "No quotation history found for this vendor and tender"
+        //     ));
+        // }
+
+        //   return list.stream().map(quotation -> {
+        //     QuotationViewHistoryDto dto = new QuotationViewHistoryDto();
+        //     dto.setStatus(quotation.getStatus());
+        //     dto.setRemarks(quotation.getRemarks());
+        //     dto.setDate(quotation.getCreatedDate());
+        //     return dto;
+        // }).collect(Collectors.toList());
     }
 
 public boolean acceptVendorQuotation(String tenderId, String vendorId,Integer userId) {

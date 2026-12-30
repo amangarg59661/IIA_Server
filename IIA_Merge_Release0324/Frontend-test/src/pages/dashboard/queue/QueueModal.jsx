@@ -237,7 +237,7 @@ const QueueModal = ({
                         : "N/A"}
                     </div>
                     <div className="detail-item">
-                      <strong>Total Price:</strong> ₹
+                      <strong>Total Price:</strong>  
                       {detailsData.totalPriceOfAllMaterials?.toFixed(2)}
                     </div>
                   </Col>
@@ -310,7 +310,7 @@ const QueueModal = ({
                       title: "Estimated Price",
                       dataIndex: "estimatedPrice",
                       align: "right",
-                      render: (text) => text != null ? `₹${Number(text).toFixed(2)}` : "N/A",
+                      render: (text) => text != null ? `${Number(text).toFixed(2)}` : "N/A",
                     },
                     {
                       title: "Total Price",
@@ -318,7 +318,7 @@ const QueueModal = ({
                       align: "right",
                       render: (text) => (
                         <span style={{ fontWeight: 500 }}>
-                          {text != null ? `₹${Number(text).toFixed(2)}` : "N/A"}
+                          {text != null ? `${Number(text).toFixed(2)}` : "N/A"}
                         </span>
                       ),
                     },
@@ -405,7 +405,7 @@ const QueueModal = ({
                       align: "right",
                       render: (text) => (
                         <span style={{ fontWeight: 500 }}>
-                          ₹{text?.toFixed(2)}
+                           {text?.toFixed(2)}
                         </span>
                       ),
                     },
@@ -631,7 +631,7 @@ const QueueModal = ({
                       <strong>Amount To Be Paid:</strong>
                       <span className="amount">
                         {/*detailsData.amountToBePaid
-                          ? `₹${detailsData.amountToBePaid.toFixed(2)}`
+                          ? ` ${detailsData.amountToBePaid.toFixed(2)}`
                           : "N/A"*/}
                           {detailsData.totalCpValue?.toFixed(2)}
                       </span>
@@ -670,7 +670,7 @@ const QueueModal = ({
                     <div className="detail-item">
                       <strong>Unit Price:</strong>{" "}
                       {detailsData.unitPrice
-                        ? `₹${detailsData.unitPrice.toFixed(2)}`
+                        ? ` ${detailsData.unitPrice.toFixed(2)}`
                         : "N/A"}
                     </div>
                   </Col>
@@ -741,7 +741,7 @@ const QueueModal = ({
                       align: "right",
                       render: (text) => (
                         <span style={{ fontWeight: 500 }}>
-                          ₹{text?.toFixed(2)}
+                           {text?.toFixed(2)}
                         </span>
                       ),
                     },
@@ -817,7 +817,7 @@ const QueueModal = ({
                       <strong>Total PO Value:</strong>
                       <span className="amount">
                         {detailsData.totalValueOfPo !== undefined
-                          ? `₹${detailsData.totalValueOfPo.toFixed(2)}`
+                          ? ` ${detailsData.totalValueOfPo.toFixed(2)}`
                           : "N/A"}
                       </span>
                     </div>
@@ -944,7 +944,7 @@ const QueueModal = ({
                       title: "Unit Rate",
                       dataIndex: "rate",
                       align: "right",
-                      render: (text) => `₹${text?.toFixed(2)}`,
+                      render: (text) => ` ${text?.toFixed(2)}`,
                     },
                     { title: "Currency", dataIndex: "currency", width: 100 },
                     {
@@ -963,7 +963,7 @@ const QueueModal = ({
                       title: "Freight",
                       dataIndex: "freightCharge",
                       align: "right",
-                      render: (text) => (text ? `₹${text}` : "N/A"),
+                      render: (text) => (text ? ` ${text}` : "N/A"),
                     },
                     {
                       title: "Budget Code",
@@ -1016,7 +1016,7 @@ const QueueModal = ({
                       <strong>Total Value:</strong>
                       <span className="amount">
                         {detailsData.totalTenderValue
-                          ? `₹${detailsData.totalTenderValue.toFixed(2)}`
+                          ? ` ${detailsData.totalTenderValue.toFixed(2)}`
                           : "N/A"}
                       </span>
                       {detailsData.totalTenderValue > 1000000 && (
@@ -1399,7 +1399,7 @@ const QueueModal = ({
                                   {indent.consignesLocation || "N/A"}
                                 </div>
                                 <div className="detail-item">
-                                  <strong>Total Value:</strong> ₹
+                                  <strong>Total Value:</strong>  
                                   {indent.totalPriceOfAllMaterials?.toFixed(
                                     2
                                   ) || "N/A"}
@@ -1508,13 +1508,13 @@ const QueueModal = ({
                                     title: "Currency",
                                     dataIndex: "currency",
                                     align: "right",
-                                    // render: (text) => `₹${text?.toFixed(2)}`,
+                                    // render: (text) => ` ${text?.toFixed(2)}`,
                                   },
                                   {
                                     title: "Conversion Rate",
                                     dataIndex: "conversionRate",
                                     align: "right",
-                                    // render: (text) => `₹${text?.toFixed(2)}`,
+                                    // render: (text) => ` ${text?.toFixed(2)}`,
                                   },
                                   {
                                     title: "Total Price",
@@ -1522,7 +1522,7 @@ const QueueModal = ({
                                     align: "right",
                                     render: (text) => (
                                       <span style={{ fontWeight: 500 }}>
-                                        ₹{text?.toFixed(2)}
+                                         {text?.toFixed(2)}
                                       </span>
                                     ),
                                   },
@@ -1631,27 +1631,27 @@ const QueueModal = ({
       <Row gutter={24}>
         <Col span={8}>
           <div className="detail-item">
-            <strong>Total Po Amount:</strong> ₹{detailsData.totalAmount?.toFixed(2) || "0.00"}
+            <strong>Total Po Amount:</strong>  {detailsData.totalAmount?.toFixed(2) || "0.00"}
           </div>
         </Col>
         <Col span={8}>
           <div className="detail-item">
-            <strong>Partial Amount:</strong> ₹{detailsData.partialAmount?.toFixed(2) || "0.00"}
+            <strong>Partial Amount:</strong>  {detailsData.partialAmount?.toFixed(2) || "0.00"}
           </div>
         </Col>
         <Col span={8}>
           <div className="detail-item">
-            <strong>Advance Amount:</strong> ₹{detailsData.advanceAmount?.toFixed(2) || "0.00"}
+            <strong>Advance Amount:</strong>  {detailsData.advanceAmount?.toFixed(2) || "0.00"}
           </div>
         </Col>
          <Col span={8}>
           <div className="detail-item">
-            <strong>TDS Amount:</strong> ₹{detailsData.tdsAmount?.toFixed(2) || "0.00"}
+            <strong>TDS Amount:</strong>  {detailsData.tdsAmount?.toFixed(2) || "0.00"}
           </div>
         </Col>
          <Col span={8}>
           <div className="detail-item">
-            <strong>Payement Voucher Amount:</strong> ₹{detailsData.paymentVoucherNetAmount?.toFixed(2) || "0.00"}
+            <strong>Payement Voucher Amount:</strong>  {detailsData.paymentVoucherNetAmount?.toFixed(2) || "0.00"}
           </div>
         </Col>
       </Row>
@@ -1676,7 +1676,7 @@ const QueueModal = ({
             title: "Unit Price",
             dataIndex: "unitPrice",
             align: "right",
-            render: (text) => `₹${text?.toFixed(2)}`
+            render: (text) => ` ${text?.toFixed(2)}`
           },
           { title: "Currency", dataIndex: "currency", width: 100 },
           {
@@ -1771,7 +1771,7 @@ const QueueModal = ({
             title: "Rate",
             dataIndex: "rate",
             align: "right",
-            render: (v) => (v != null ? `₹${Number(v).toFixed(2)}` : "-"),
+            render: (v) => (v != null ? ` ${Number(v).toFixed(2)}` : "-"),
           },
           { title: "GST", dataIndex: "gst", align: "right", render: (v) => (v != null ? `${v}%` : "-") },
           { title: "Duties", dataIndex: "duties", align: "right", render: (v) => (v != null ? `${v}%` : "-") },
@@ -1809,7 +1809,7 @@ const QueueModal = ({
                       <strong>Total SO Value:</strong>
                       <span className="amount">
                         {detailsData.totalValueOfSo !== undefined
-                          ? `₹${detailsData.totalValueOfSo.toFixed(2)}`
+                          ? ` ${detailsData.totalValueOfSo.toFixed(2)}`
                           : "N/A"}
                       </span>
                     </div>
@@ -1881,7 +1881,7 @@ const QueueModal = ({
                       title: "Rate",
                       dataIndex: "rate",
                       align: "right",
-                      render: (text) => `₹${text?.toFixed(2)}`,
+                      render: (text) => ` ${text?.toFixed(2)}`,
                     },
                     { title: "Currency", dataIndex: "currency", width: 100 },
                     {
@@ -1894,7 +1894,7 @@ const QueueModal = ({
                       title: "Freight",
                       dataIndex: "freightCharge",
                       align: "right",
-                      render: (text) => (text ? `₹${text}` : "N/A"),
+                      render: (text) => (text ? ` ${text}` : "N/A"),
                     },
                     {
                       title: "Budget Code",
@@ -2256,7 +2256,7 @@ const QueueModal = ({
         const totalChanges = headerDiffs.length + lineDiffs.length + (totalChanged ? 1 : 0) + (indentsChanged ? 1 : 0);
         {/* const totalChanges = headerDiffs.length + lineDiffs.length + (totalChanged ? 1 : 0); */}
 
-        const fmtCurrency = val => val != null ? `₹ ${Number(val).toLocaleString('en-IN', { maximumFractionDigits: 2 })}` : '—';
+        const fmtCurrency = val => val != null ? `  ${Number(val).toLocaleString('en-IN', { maximumFractionDigits: 2 })}` : '—';
         const fmtVal = val => (val == null || val === '') ? '—' : String(val);
 
         return (
@@ -2626,7 +2626,7 @@ export default QueueModal;
 //                         : "N/A"}
 //                     </div>
 //                     <div className="detail-item">
-//                       <strong>Total Price:</strong> ₹
+//                       <strong>Total Price:</strong>  
 //                       {detailsData.totalPriceOfAllMaterials?.toFixed(2)}
 //                     </div>
 //                   </Col>
@@ -2699,7 +2699,7 @@ export default QueueModal;
 //                       title: "Estimated Price",
 //                       dataIndex: "estimatedPrice",
 //                       align: "right",
-//                       render: (text) => text != null ? `₹${Number(text).toFixed(2)}` : "N/A",
+//                       render: (text) => text != null ? ` ${Number(text).toFixed(2)}` : "N/A",
 //                     },
 //                     {
 //                       title: "Total Price",
@@ -2707,7 +2707,7 @@ export default QueueModal;
 //                       align: "right",
 //                       render: (text) => (
 //                         <span style={{ fontWeight: 500 }}>
-//                           {text != null ? `₹${Number(text).toFixed(2)}` : "N/A"}
+//                           {text != null ? ` ${Number(text).toFixed(2)}` : "N/A"}
 //                         </span>
 //                       ),
 //                     },
@@ -2794,7 +2794,7 @@ export default QueueModal;
 //                       align: "right",
 //                       render: (text) => (
 //                         <span style={{ fontWeight: 500 }}>
-//                           ₹{text?.toFixed(2)}
+//                            {text?.toFixed(2)}
 //                         </span>
 //                       ),
 //                     },
@@ -3020,7 +3020,7 @@ export default QueueModal;
 //                       <strong>Amount To Be Paid:</strong>
 //                       <span className="amount">
 //                         {/*detailsData.amountToBePaid
-//                           ? `₹${detailsData.amountToBePaid.toFixed(2)}`
+//                           ? ` ${detailsData.amountToBePaid.toFixed(2)}`
 //                           : "N/A"*/}
 //                           {detailsData.totalCpValue?.toFixed(2)}
 //                       </span>
@@ -3059,7 +3059,7 @@ export default QueueModal;
 //                     <div className="detail-item">
 //                       <strong>Unit Price:</strong>{" "}
 //                       {detailsData.unitPrice
-//                         ? `₹${detailsData.unitPrice.toFixed(2)}`
+//                         ? ` ${detailsData.unitPrice.toFixed(2)}`
 //                         : "N/A"}
 //                     </div>
 //                   </Col>
@@ -3130,7 +3130,7 @@ export default QueueModal;
 //                       align: "right",
 //                       render: (text) => (
 //                         <span style={{ fontWeight: 500 }}>
-//                           ₹{text?.toFixed(2)}
+//                            {text?.toFixed(2)}
 //                         </span>
 //                       ),
 //                     },
@@ -3206,7 +3206,7 @@ export default QueueModal;
 //                       <strong>Total PO Value:</strong>
 //                       <span className="amount">
 //                         {detailsData.totalValueOfPo !== undefined
-//                           ? `₹${detailsData.totalValueOfPo.toFixed(2)}`
+//                           ? ` ${detailsData.totalValueOfPo.toFixed(2)}`
 //                           : "N/A"}
 //                       </span>
 //                     </div>
@@ -3333,7 +3333,7 @@ export default QueueModal;
 //                       title: "Unit Rate",
 //                       dataIndex: "rate",
 //                       align: "right",
-//                       render: (text) => `₹${text?.toFixed(2)}`,
+//                       render: (text) => ` ${text?.toFixed(2)}`,
 //                     },
 //                     { title: "Currency", dataIndex: "currency", width: 100 },
 //                     {
@@ -3352,7 +3352,7 @@ export default QueueModal;
 //                       title: "Freight",
 //                       dataIndex: "freightCharge",
 //                       align: "right",
-//                       render: (text) => (text ? `₹${text}` : "N/A"),
+//                       render: (text) => (text ? ` ${text}` : "N/A"),
 //                     },
 //                     {
 //                       title: "Budget Code",
@@ -3405,7 +3405,7 @@ export default QueueModal;
 //                       <strong>Total Value:</strong>
 //                       <span className="amount">
 //                         {detailsData.totalTenderValue
-//                           ? `₹${detailsData.totalTenderValue.toFixed(2)}`
+//                           ? ` ${detailsData.totalTenderValue.toFixed(2)}`
 //                           : "N/A"}
 //                       </span>
 //                       {detailsData.totalTenderValue > 1000000 && (
@@ -3788,7 +3788,7 @@ export default QueueModal;
 //                                   {indent.consignesLocation || "N/A"}
 //                                 </div>
 //                                 <div className="detail-item">
-//                                   <strong>Total Value:</strong> ₹
+//                                   <strong>Total Value:</strong>  
 //                                   {indent.totalPriceOfAllMaterials?.toFixed(
 //                                     2
 //                                   ) || "N/A"}
@@ -3867,13 +3867,13 @@ export default QueueModal;
 //                                     title: "Currency",
 //                                     dataIndex: "currency",
 //                                     align: "right",
-//                                     // render: (text) => `₹${text?.toFixed(2)}`,
+//                                     // render: (text) => ` ${text?.toFixed(2)}`,
 //                                   },
 //                                   {
 //                                     title: "Conversion Rate",
 //                                     dataIndex: "conversionRate",
 //                                     align: "right",
-//                                     // render: (text) => `₹${text?.toFixed(2)}`,
+//                                     // render: (text) => ` ${text?.toFixed(2)}`,
 //                                   },
 //                                   {
 //                                     title: "Total Price",
@@ -3881,7 +3881,7 @@ export default QueueModal;
 //                                     align: "right",
 //                                     render: (text) => (
 //                                       <span style={{ fontWeight: 500 }}>
-//                                         ₹{text?.toFixed(2)}
+//                                          {text?.toFixed(2)}
 //                                       </span>
 //                                     ),
 //                                   },
@@ -3990,27 +3990,27 @@ export default QueueModal;
 //       <Row gutter={24}>
 //         <Col span={8}>
 //           <div className="detail-item">
-//             <strong>Total Po Amount:</strong> ₹{detailsData.totalAmount?.toFixed(2) || "0.00"}
+//             <strong>Total Po Amount:</strong>  {detailsData.totalAmount?.toFixed(2) || "0.00"}
 //           </div>
 //         </Col>
 //         <Col span={8}>
 //           <div className="detail-item">
-//             <strong>Partial Amount:</strong> ₹{detailsData.partialAmount?.toFixed(2) || "0.00"}
+//             <strong>Partial Amount:</strong>  {detailsData.partialAmount?.toFixed(2) || "0.00"}
 //           </div>
 //         </Col>
 //         <Col span={8}>
 //           <div className="detail-item">
-//             <strong>Advance Amount:</strong> ₹{detailsData.advanceAmount?.toFixed(2) || "0.00"}
+//             <strong>Advance Amount:</strong>  {detailsData.advanceAmount?.toFixed(2) || "0.00"}
 //           </div>
 //         </Col>
 //          <Col span={8}>
 //           <div className="detail-item">
-//             <strong>TDS Amount:</strong> ₹{detailsData.tdsAmount?.toFixed(2) || "0.00"}
+//             <strong>TDS Amount:</strong>  {detailsData.tdsAmount?.toFixed(2) || "0.00"}
 //           </div>
 //         </Col>
 //          <Col span={8}>
 //           <div className="detail-item">
-//             <strong>Payement Voucher Amount:</strong> ₹{detailsData.paymentVoucherNetAmount?.toFixed(2) || "0.00"}
+//             <strong>Payement Voucher Amount:</strong>  {detailsData.paymentVoucherNetAmount?.toFixed(2) || "0.00"}
 //           </div>
 //         </Col>
 //       </Row>
@@ -4035,7 +4035,7 @@ export default QueueModal;
 //             title: "Unit Price",
 //             dataIndex: "unitPrice",
 //             align: "right",
-//             render: (text) => `₹${text?.toFixed(2)}`
+//             render: (text) => ` ${text?.toFixed(2)}`
 //           },
 //           { title: "Currency", dataIndex: "currency", width: 100 },
 //           {
@@ -4084,7 +4084,7 @@ export default QueueModal;
 //                       <strong>Total SO Value:</strong>
 //                       <span className="amount">
 //                         {detailsData.totalValueOfSo !== undefined
-//                           ? `₹${detailsData.totalValueOfSo.toFixed(2)}`
+//                           ? ` ${detailsData.totalValueOfSo.toFixed(2)}`
 //                           : "N/A"}
 //                       </span>
 //                     </div>
@@ -4156,7 +4156,7 @@ export default QueueModal;
 //                       title: "Rate",
 //                       dataIndex: "rate",
 //                       align: "right",
-//                       render: (text) => `₹${text?.toFixed(2)}`,
+//                       render: (text) => ` ${text?.toFixed(2)}`,
 //                     },
 //                     { title: "Currency", dataIndex: "currency", width: 100 },
 //                     {
@@ -4169,7 +4169,7 @@ export default QueueModal;
 //                       title: "Freight",
 //                       dataIndex: "freightCharge",
 //                       align: "right",
-//                       render: (text) => (text ? `₹${text}` : "N/A"),
+//                       render: (text) => (text ? ` ${text}` : "N/A"),
 //                     },
 //                     {
 //                       title: "Budget Code",
@@ -4518,7 +4518,7 @@ export default QueueModal;
 //         const totalChanges = headerDiffs.length + lineDiffs.length + (totalChanged ? 1 : 0) + (indentsChanged ? 1 : 0);
 //         {/* const totalChanges = headerDiffs.length + lineDiffs.length + (totalChanged ? 1 : 0); */}
 
-//         const fmtCurrency = val => val != null ? `₹ ${Number(val).toLocaleString('en-IN', { maximumFractionDigits: 2 })}` : '—';
+//         const fmtCurrency = val => val != null ? `  ${Number(val).toLocaleString('en-IN', { maximumFractionDigits: 2 })}` : '—';
 //         const fmtVal = val => (val == null || val === '') ? '—' : String(val);
 
 //         return (

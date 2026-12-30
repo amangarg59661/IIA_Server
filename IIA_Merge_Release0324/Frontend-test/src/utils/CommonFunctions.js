@@ -415,18 +415,37 @@ case "select":
       />
     </Form.Item>
   );
+case "multiselect":
+  return (
+    <Form.Item
+      name={field?.name}
+      label={field?.label}
+      rules={field?.required ? [{ required: true, message: `${field?.label} is required` }] : []}
+    >
+      <Select
+        mode="multiple"
+        showSearch
+        options={field?.options}
+        disabled={field?.disabled}
+        onChange={(val) => handleChange(field?.name, val)}
+        filterOption={(input, option) =>
+          String(option?.label ?? "").toLowerCase().includes(input.trim().toLowerCase())
+        }
+        {...field.props}
+      />
+    </Form.Item>
+  );
 
-
-        case "multiselect":
-          return (
-            <Form.Item 
-              name={field?.name}
-              label={field?.label}
-              rules={field?.required ? [{ required: true, message: `${field?.label} is required` }] : []}
-            >
-              <Select mode="multiple" showSearch options={field?.options} disabled={field?.disabled} onChange={(val) => handleChange(field?.name, val)} {...field.props} />
-            </Form.Item>
-        );
+        // case "multiselect":
+        //   return (
+        //     <Form.Item 
+        //       name={field?.name}
+        //       label={field?.label}
+        //       rules={field?.required ? [{ required: true, message: `${field?.label} is required` }] : []}
+        //     >
+        //       <Select mode="multiple" showSearch options={field?.options} disabled={field?.disabled} onChange={(val) => handleChange(field?.name, val)} {...field.props} />
+        //     </Form.Item>
+        // );
         case "multiIndentselect":
   return (
     <Form.Item 

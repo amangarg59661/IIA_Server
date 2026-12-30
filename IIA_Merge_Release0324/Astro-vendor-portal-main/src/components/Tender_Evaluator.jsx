@@ -439,14 +439,14 @@ const handleOpenTenderFormat = async () => {
   </p>
   <Button onClick={handleOpenTenderFormat}>View Tender Document </Button>
 
-{/*
-  <Button
+
+  {/* <Button
     type="link"
     icon={<HistoryOutlined />}
     onClick={() => setHistoryVisible(true)}
   >
     View Quotation History
-  </Button>*/}
+  </Button> */}
 </div>
 
 
@@ -546,6 +546,14 @@ const handleOpenTenderFormat = async () => {
               <div style={{ marginBottom: 8 }}>
                 <b>Question (Round {q.roundNumber}):</b>
                 <p style={{ whiteSpace: 'pre-wrap', margin: '4px 0' }}>{q.questionRemarks}</p>
+{q.questionFileName && (
+  <p style={{ margin: '4px 0' }}>
+    <a href={`${baseURL}/file/view/Tender/${q.questionFileName}`} target="_blank" rel="noopener noreferrer">
+      View Attached Document
+    </a>
+  </p>
+)}
+                {/* <p style={{ whiteSpace: 'pre-wrap', margin: '4px 0' }}>{q.questionRemarks}</p> */}
                 <small style={{ color: '#888' }}>
                   Asked by: {q.requestedByRole} | {q.requestedAt ? new Date(q.requestedAt).toLocaleString('en-IN') : ''}
                 </small>
@@ -640,7 +648,7 @@ const handleOpenTenderFormat = async () => {
 <QuotationHistoryModal
   open={historyVisible}
   onClose={() => setHistoryVisible(false)}
-  tenderId={tenderId}
+  tenderId={tenderNumber}
   vendorId={vendorId}
 />
 

@@ -38,7 +38,7 @@ public class SecurityConfig {
                 .antMatchers("/api/vendor-quotation/vendor-login").permitAll()
                 .antMatchers("/api/vendor-quotation/VendorStatus/**").permitAll()
                 .antMatchers("/api/vendor-quotation/change-password").permitAll()
-                .antMatchers("/api/vendor-master-util/**").permitAll()
+                .antMatchers("/api/vendor-master-util/**", "/astro-service/api/vendor-master-util/**").permitAll()
                 .antMatchers("/swagger-ui/**", "/swagger-ui.html", "/v2/api-docs/**",
                              "/swagger-resources/**", "/webjars/**").permitAll()
                 .antMatchers("/file/**").permitAll()

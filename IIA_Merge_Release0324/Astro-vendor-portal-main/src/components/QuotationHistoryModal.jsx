@@ -2,7 +2,16 @@
 import { Modal, Table, Spin, Tag } from 'antd';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import { baseURL } from '../App';
 import { HistoryOutlined } from '@ant-design/icons';
+
+const fileLink = (label, name) => name ? (
+  <div>
+    <a href={`${baseURL}/file/view/Tender/${name}`} target="_blank" rel="noopener noreferrer">
+      {label}
+    </a>
+  </div>
+) : null;
 
 const QuotationHistoryModal = ({ tenderId, vendorId, open, onClose }) => {
   const [history, setHistory] = useState([]);
@@ -13,27 +22,65 @@ const QuotationHistoryModal = ({ tenderId, vendorId, open, onClose }) => {
   title: 'Status',
   dataIndex: 'status',
   key: 'status',
-  render: (text) => {
-    let color =
-      text === 'Rejected'
-        ? 'red'
-        : text === 'CHANGE_REQUESTED'
-        ? 'orange'
+    render: (text) => {
+    const color =
+      text?.toUpperCase() === 'REJECTED' ? 'red'
+        : text === 'CHANGE_REQUESTED' ? 'orange'
+        : text === 'RESPONDED' ? 'blue'
+        : text === 'CLOSED' ? 'default'
         : 'green';
 
-    let label = text === 'CHANGE_REQUESTED'
-      ? 'Clarification sought'
-      : text;
+    const label = text === 'CHANGE_REQUESTED' ? 'Clarification sought' : text;
 
     return <Tag color={color}>{label}</Tag>;
   }
 },
-    {
-      title: 'Remarks',
+        {
+      title: 'Question Asked',
       dataIndex: 'remarks',
       key: 'remarks',
-      render: (text) => text || '--',
+      render: (text) => <div style={{ whiteSpace: 'pre-wrap' }}>{text || '--'}</div>,
     },
+    {
+      title: 'Your Response',
+      dataIndex: 'responseText',
+      key: 'responseText',
+      render: (text) => <div style={{ whiteSpace: 'pre-wrap' }}>{text || '--'}</div>,
+    },
+    {
+      title: 'Documents',
+      key: 'documents',
+      render: (_, r) =>
+        r.quotationFileName || r.priceBidFileName || r.questionFileName || r.responseFileName ? (
+          <>
+            {fileLink('Technical Document', r.quotationFileName)}
+            {fileLink('Financial Document', r.priceBidFileName)}
+            {fileLink('Question Attachment', r.questionFileName)}
+            {fileLink('Your Attachment', r.responseFileName)}
+          </>
+        ) : '--',
+    },
+//   render: (text) => {
+//     let color =
+//       text === 'Rejected'
+//         ? 'red'
+//         : text === 'CHANGE_REQUESTED'
+//         ? 'orange'
+//         : 'green';
+
+//     let label = text === 'CHANGE_REQUESTED'
+//       ? 'Clarification sought'
+//       : text;
+
+//     return <Tag color={color}>{label}</Tag>;
+//   }
+// },
+//     {
+//       title: 'Remarks',
+//       dataIndex: 'remarks',
+//       key: 'remarks',
+//       render: (text) => text || '--',
+//     },
     {
       title: 'Date',
       dataIndex: 'date',
@@ -47,7 +94,7 @@ const QuotationHistoryModal = ({ tenderId, vendorId, open, onClose }) => {
     if (open && tenderId && vendorId) {
       setLoading(true);
       axios
-        .get(`/api/vendor-quotation/vendorHistory`,{param: {tenderId : tenderId,vendorId:vendorId}})
+        .get(`/api/vendor-quotation/vendorHistory`,{params: {tenderId : tenderId,vendorId:vendorId}})
         .then((res) => {
           const data = res.data?.responseData || [];
           setHistory(data);
@@ -65,7 +112,7 @@ const QuotationHistoryModal = ({ tenderId, vendorId, open, onClose }) => {
       open={open}
       onCancel={onClose}
       footer={null}
-      width={700}
+      width={1000}
       title={
         <span>
           <HistoryOutlined /> Quotation History for Vendor {vendorId}

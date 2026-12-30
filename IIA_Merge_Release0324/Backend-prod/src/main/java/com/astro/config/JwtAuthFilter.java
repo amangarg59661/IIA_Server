@@ -21,6 +21,41 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     @Autowired
     private JwtUtil jwtUtil;
+    @Override
+protected boolean shouldNotFilter(HttpServletRequest request) {
+
+    String path = request.getServletPath();
+
+    System.out.println("Request URI: " + request.getRequestURI());
+    System.out.println("Context Path: " + request.getContextPath());
+    System.out.println("Servlet Path: " + path);
+
+    // Remove application context path if present
+    String contextPath = request.getContextPath();
+
+    if (path.startsWith(contextPath)) {
+        path = path.substring(contextPath.length());
+    }
+
+    boolean skip = path.equals("/login")
+            || path.equals("/userDetails")
+            || path.startsWith("/api/vendor-quotation/vendor-login")
+            || path.startsWith("/api/vendor-quotation/VendorStatus/")
+            || path.equals("/api/vendor-quotation/change-password")
+            || path.equals("/api/vendor-quotation/forgot-password")
+            || path.startsWith("/api/vendor-master-util/")
+            || path.startsWith("/swagger-ui/")
+            || path.equals("/swagger-ui.html")
+            || path.startsWith("/v2/api-docs/")
+            || path.startsWith("/swagger-resources/")
+            || path.startsWith("/webjars/")
+            || path.startsWith("/file/");
+
+    System.out.println("Normalized Path: " + path);
+    System.out.println("Skip JWT Filter: " + skip);
+
+    return skip;
+}
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
