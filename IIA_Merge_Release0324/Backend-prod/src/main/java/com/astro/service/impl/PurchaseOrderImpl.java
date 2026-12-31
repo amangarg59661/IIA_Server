@@ -1790,11 +1790,11 @@ public List<ApprovedPoListReportDto> getApprovedPoReport(String startDate, Strin
 
         // GST & Duties Amounts
         BigDecimal gstAmount = baseAmount.multiply(gst).divide(BigDecimal.valueOf(100));
-        BigDecimal dutiesAmount = baseAmount.multiply(duties).divide(BigDecimal.valueOf(100));
-        BigDecimal gstDutiesAmount = dutiesAmount.multiply(gstDuties).divide(BigDecimal.valueOf(100));
+        // BigDecimal dutiesAmount = baseAmount.multiply(duties).divide(BigDecimal.valueOf(100));
+        BigDecimal gstDutiesAmount = duties.multiply(gstDuties).divide(BigDecimal.valueOf(100));
         BigDecimal gstFreightAmount = freightCharge.multiply(gstFreight).divide(BigDecimal.valueOf(100));
         // Total = Base + GST + Duties + Freight + GST Duties + GST Freight
-        return baseAmount.add(gstAmount).add(dutiesAmount).add(freightCharge).add(gstDutiesAmount).add(gstFreightAmount);
+        return baseAmount.add(gstAmount).add(duties).add(freightCharge).add(gstDutiesAmount).add(gstFreightAmount);
     }
 
     public List<SearchPOIdDto> searchPOIds(String type, String value) {

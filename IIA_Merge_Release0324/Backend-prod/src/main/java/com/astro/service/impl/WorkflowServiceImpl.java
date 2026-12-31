@@ -743,11 +743,13 @@ private void addSupersedeRemark(WorkflowTransition transition, String requestId)
             // updated by abhinav
             if (workflowDto.getWorkflowName().toUpperCase().contains("TENDER")) {
                 transition.setCurrentRole("Tender Creator");
-            } else if (workflowDto.getWorkflowName().toUpperCase().contains("INDENT")) {
+            } else if (workflowDto.getWorkflowName().toUpperCase().contains("INDENT") || workflowDto.getWorkflowName().toUpperCase().contains("CP") || workflowDto.getWorkflowName().toUpperCase().contains("CONTINGENCY")) {
                 transition.setCurrentRole("Indent Creator");
-            } else if (workflowDto.getWorkflowName().toUpperCase().contains("PO") || workflowDto.getWorkflowName().toUpperCase().contains("PURCHASE") ) {
-                transition.setCurrentRole("PO Creator");
-            } else {
+            } else if (workflowDto.getWorkflowName().toUpperCase().contains("PO") || workflowDto.getWorkflowName().toUpperCase().contains("PURCHASE") || workflowDto.getWorkflowName().toUpperCase().contains("SO") || workflowDto.getWorkflowName().toUpperCase().contains("SERVICE")) {
+                transition.setCurrentRole("Purchase Personal");
+            } else if (workflowDto.getWorkflowName().toUpperCase().contains("CYCLE COUNT")){
+                    transition.setCurrentRole("STORE PERSON");
+            }  else {
                 transition.setCurrentRole("Request Creator");
             }
             // updated by abhinav end here
@@ -1044,6 +1046,69 @@ private ApprovalContext resolveApprovalContext(String requestId, String workflow
             }
         });
     }
+    else if (name.startsWith("SO")) {
+    serviceOrderRepository.findById(requestId).ifPresent(so -> {
+        ctx.amount = so.getTotalValueOfSo();
+        ctx.location = so.getConsignesAddress();
+
+        List<String> indentIds = indentIdRepository.findTenderWithIndent(so.getTenderId());
+        if (indentIds != null && !indentIds.isEmpty()) {
+            IndentCreation indent = indentCreationRepository.findByIndentId(indentIds.get(0));
+            if (indent != null) {
+                ctx.department = indent.getIndentorDepartment();
+            }
+        }
+    });
+}
+    // else if (name.contains("SERVICE INSPECTION")) {
+    //     serviceInspectionRepository.findById(requestId).ifPresent(si -> {
+    //         ctx.amount = si.getTotalValueOfService();
+    //         ctx.location = si.getConsignesAddress();
+
+    //         if (si.getIndentId() != null) {
+    //             IndentCreation indent = indentCreationRepository.findByIndentId(si.getIndentId());
+    //             if (indent != null) {
+    //                 ctx.department = indent.getIndentorDepartment();
+    //             }
+    //         }
+    //     });
+    // } else if (name.contains("PAYMENT")) {
+    //     paymentRequestRepository.findById(requestId).ifPresent(pr -> {
+    //         ctx.amount = pr.getPaymentAmount();
+    //         ctx.location = pr.getConsignesAddress();
+
+    //         if (pr.getIndentId() != null) {
+    //             IndentCreation indent = indentCreationRepository.findByIndentId(pr.getIndentId());
+    //             if (indent != null) {
+    //                 ctx.department = indent.getIndentorDepartment();
+    //             }
+    //         }
+    //     });
+    // } else if (name.contains("CONTINGENCY")) {
+    //     contingencyRequestRepository.findById(requestId).ifPresent(cr -> {
+    //         ctx.amount = cr.getTotalContingencyValue();
+    //         ctx.location = cr.getConsignesAddress();
+
+    //         if (cr.getIndentId() != null) {
+    //             IndentCreation indent = indentCreationRepository.findByIndentId(cr.getIndentId());
+    //             if (indent != null) {
+    //                 ctx.department = indent.getIndentorDepartment();
+    //             }
+    //         }
+    //     });
+    // } else if (name.contains("CYCLE COUNT")) {
+    //     cycleCountRequestRepository.findById(requestId).ifPresent(cc -> {
+    //         ctx.amount = cc.getTotalCycleCountValue();
+    //         ctx.location = cc.getConsignesAddress();
+
+    //         if (cc.getIndentId() != null) {
+    //             IndentCreation indent = indentCreationRepository.findByIndentId(cc.getIndentId());
+    //             if (indent != null) {
+    //                 ctx.department = indent.getIndentorDepartment();
+    //             }
+    //         }
+    //     });
+    // }
     return ctx;
 }
 
@@ -2224,6 +2289,23 @@ private ApprovalContext resolveApprovalContext(String requestId, String workflow
                 }
             }
         }
+        else if (workflowName.toUpperCase().startsWith("SO")) {
+    com.astro.entity.ProcurementModule.ServiceOrder so =
+            serviceOrderRepository.findById(requestId).orElse(null);
+
+    if (so != null) {
+        indentValue = so.getTotalValueOfSo();
+        location = so.getConsignesAddress();
+
+        List<String> indentIds = indentIdRepository.findTenderWithIndent(so.getTenderId());
+        if (indentIds != null && !indentIds.isEmpty()) {
+            indent = indentCreationRepository.findByIndentId(indentIds.get(0));
+            if (indent != null) {
+                departmentName = indent.getIndentorDepartment();
+            }
+        }
+    }
+}
         // debugger
         System.out.println("==== APPROVAL DEBUG ====");
         System.out.println("Workflow: " + currentWorkflowTransition.getWorkflowName());
