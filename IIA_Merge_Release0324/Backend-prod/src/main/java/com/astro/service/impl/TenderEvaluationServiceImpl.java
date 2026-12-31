@@ -157,7 +157,7 @@ public class TenderEvaluationServiceImpl implements TenderEvaluationService {
                                 AppConstant.ERROR_CODE_RESOURCE,
                                 AppConstant.ERROR_TYPE_CODE_RESOURCE,
                                 AppConstant.ERROR_TYPE_VALIDATION,
-                                "Tender eavaluation request not found for the provided tender ID.")
+                                "Tender evaluation request not found for the provided tender ID.")
                 ));
 
         // Partial update: only overwrite fields that are explicitly provided (non-null)
@@ -188,6 +188,9 @@ public class TenderEvaluationServiceImpl implements TenderEvaluationService {
         if (tenderEvaluationRequestDto.getResponseFileName() != null) {
             String respFileName = saveBase64Files(tenderEvaluationRequestDto.getResponseFileName(), basePath);
             tenderEvaluation.setResponseFileName(respFileName);
+        }
+        if (tenderEvaluationRequestDto.getIntroduction() != null){
+            tenderEvaluation.setIntroduction(tenderEvaluationRequestDto.getIntroduction());
         }
         if (tenderEvaluationRequestDto.getResponseForTechnicallyQualifiedVendorsFileName() != null) {
             String respTechFileName = saveBase64Files(tenderEvaluationRequestDto.getResponseForTechnicallyQualifiedVendorsFileName(), basePath);

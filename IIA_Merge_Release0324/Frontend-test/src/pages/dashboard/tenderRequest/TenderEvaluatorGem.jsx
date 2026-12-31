@@ -316,61 +316,61 @@ useEffect(() => {
           />
         ) : null,
     },
-{
-  title: "Clarification File",
-  key: "clarificationFile",
-  render: (_, record) =>
-    record.indentorStatus === "CHANGE_REQUESTED" ? (
-      <FileUploadVendor
-        fileType="document"
-        onChange={(fileData) =>
-          handleFileChange(record.vendorName, "clarificationFile", fileData)
-        }
-        fileName={
-          record.clarificationFile
-            ? record.clarificationFile.originalName
-            : "No file selected"
-        }
-        value={
-          record.clarificationFile
-            ? { file: { ...record.clarificationFile } }
-            : null
-        }
-      />
-    ) : record.clarificationFile?.originalName || "-"
-},
+// {
+//   title: "Clarification File",
+//   key: "clarificationFile",
+//   render: (_, record) =>
+//     record.indentorStatus === "CHANGE_REQUESTED" ? (
+//       <FileUploadVendor
+//         fileType="document"
+//         onChange={(fileData) =>
+//           handleFileChange(record.vendorName, "clarificationFile", fileData)
+//         }
+//         fileName={
+//           record.clarificationFile
+//             ? record.clarificationFile.originalName
+//             : "No file selected"
+//         }
+//         value={
+//           record.clarificationFile
+//             ? { file: { ...record.clarificationFile } }
+//             : null
+//         }
+//       />
+//     ) : record.clarificationFile?.originalName || "-"
+// },
 
-{
-  title: "Clarification Response",
-  dataIndex: "vendorResponse",
-  key: "vendorResponse",
-  render: (_, record) =>
-    record.indentorStatus === "CHANGE_REQUESTED" ? (
-      <Input.TextArea
-        rows={2}
-        placeholder="Enter response"
-        value={record.vendorResponse} // controlled input
-        onChange={(e) =>
-          handleInputChange(record.vendorId, "vendorResponse", e.target.value)
-        }
-      />
-    ) : (
-      record.vendorResponse || "-"
-    )
-},
+// {
+//   title: "Clarification Response",
+//   dataIndex: "vendorResponse",
+//   key: "vendorResponse",
+//   render: (_, record) =>
+//     record.indentorStatus === "CHANGE_REQUESTED" ? (
+//       <Input.TextArea
+//         rows={2}
+//         placeholder="Enter response"
+//         value={record.vendorResponse} // controlled input
+//         onChange={(e) =>
+//           handleInputChange(record.vendorId, "vendorResponse", e.target.value)
+//         }
+//       />
+//     ) : (
+//       record.vendorResponse || "-"
+//     )
+// },
 
-{
-  title: 'Clarification Sought',
-  key: 'remarks',
-  dataIndex: 'remarks',
-  render: (text, record) => {
-    console.log("Remarks column data:", record); 
-     if (record.indentorStatus !== "CHANGE_REQUESTED") {
-      return null;
-    }
-    return text || '';
-  },
-     },
+// {
+//   title: 'Clarification Sought',
+//   key: 'remarks',
+//   dataIndex: 'remarks',
+//   render: (text, record) => {
+//     console.log("Remarks column data:", record); 
+//      if (record.indentorStatus !== "CHANGE_REQUESTED") {
+//       return null;
+//     }
+//     return text || '';
+//   },
+//      },
 {
   title: 'Status',
   key: 'status',
@@ -397,14 +397,14 @@ useEffect(() => {
         className="custom-btn"
         style={{ display: "flex", gap: "10px", marginTop: 16 }}
       >
-        <Btn
+        {/* <Btn
           onClick={() => handleSubmit(record)}
           loading={loadingRows[record.vendorId || record.vendorName] || false}
         >
           {record.status === "CHANGE_REQUESTED"
             ? "Send Clarification Response"
             : "Send Quotation for Evaluation"}
-        </Btn>
+        </Btn> */}
       </div>
     );
   },

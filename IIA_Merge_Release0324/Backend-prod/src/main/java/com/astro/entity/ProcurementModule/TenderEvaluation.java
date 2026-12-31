@@ -136,7 +136,8 @@ public class TenderEvaluation {
     /** The actual clarification question / remarks */
     @Column(name = "clarification_remarks", columnDefinition = "TEXT")
     private String clarificationRemarks;
-
+    @Column(name = "introduction", columnDefinition = "TEXT")
+    private String introduction;
     /** The evaluation status BEFORE clarification was sought — restored after response is received */
     @Column(name = "previous_evaluation_status", length = 100)
     private String previousEvaluationStatus;

@@ -23,5 +23,6 @@ public class TenderEvaluationRequestDto {
     private String responseFileNameCreatedBy;
     private String responseForTechnicallyQualifiedVendorsFileNameCreatedBy;
     private String responseForCommeriallyQualifiedVendorsFileNameCreatedBy;
+    private String introduction;    
 
 }

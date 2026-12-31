@@ -22,6 +22,7 @@ public class TenderEvaluationStatusDto {
     private String questionFileName;
     private String approvalRemarks;
     private Boolean vendorPortalRegistered;
+    private String introduction;
 
     // Per-vendor quotation list
     private List<VendorQuotationEvalDto> vendors;

@@ -3166,6 +3166,7 @@ boolean reroutedIndentorToPP = "PURCHASE_PERSONNEL".equalsIgnoreCase(target)
             TenderEvaluationStatusDto dto = new TenderEvaluationStatusDto();
             dto.setTenderId(tenderId);
             dto.setEvaluationStatus(eval.getEvaluationStatus());
+            dto.setIntroduction(eval.getIntroduction());
             dto.setBidType(eval.getBidType());
             dto.setAmountCategory(eval.getAmountCategory());
 

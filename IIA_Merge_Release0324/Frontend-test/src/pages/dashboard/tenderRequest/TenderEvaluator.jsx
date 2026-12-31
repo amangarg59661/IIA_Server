@@ -4398,28 +4398,6 @@ const tenderTitle = approvedTenderIdsWithTitle.find(t => t.tenderId === formData
 
         {renderFormFields(TenderDetails, handleChange, formData, '', null, setFormData, null)}
 
-        {/* ── Introduction (PP) — editable during doc-upload phases and once Approved ── */}
-        {tenderId && (canEditIntroduction || evalStatus?.introduction) && (
-          <div style={{ margin: '8px 0 4px' }}>
-            {canEditIntroduction ? (
-              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', maxWidth: 700 }}>
-                <Input.TextArea
-                  value={formData.introduction || ''}
-                  onChange={(e) => handleChange('introduction', e.target.value)}
-                  placeholder="Enter introduction"
-                  autoSize={{ minRows: 1, maxRows: 4 }}
-                  style={{ fontWeight: 700 }}
-                />
-                <Button size="small" type="primary" loading={introSaving} onClick={handleSaveIntroduction}>
-                  Save
-                </Button>
-              </div>
-            ) : (
-              <Text strong>{evalStatus?.introduction}</Text>
-            )}
-          </div>
-        )}
-
         {/* ── Evaluation Status Banner ── */}
         {tenderId && (
           <div style={{ margin: '12px 0', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -4462,6 +4440,27 @@ const tenderTitle = approvedTenderIdsWithTitle.find(t => t.tenderId === formData
               <Button type="primary" loading={initiating} onClick={handleInitiateEvaluation}>
                 Initiate Evaluation
               </Button>
+            )}
+          </div>
+        )}
+        {/* ── Introduction (PP) — editable during doc-upload phases and once Approved ── */}
+        {tenderId && (canEditIntroduction || evalStatus?.introduction) && (
+          <div style={{ margin: '8px 0 4px' }}>
+            {canEditIntroduction ? (
+              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', maxWidth: 700 }}>
+                <Input.TextArea
+                  value={formData.introduction || ''}
+                  onChange={(e) => handleChange('introduction', e.target.value)}
+                  placeholder="Enter introduction"
+                  autoSize={{ minRows: 1, maxRows: 4 }}
+                  style={{ fontWeight: 700 }}
+                />
+                <Button size="small" type="primary" loading={introSaving} onClick={handleSaveIntroduction}>
+                  Save
+                </Button>
+              </div>
+            ) : (
+              <Text strong>Introduction: {evalStatus?.introduction}</Text>
             )}
           </div>
         )}
