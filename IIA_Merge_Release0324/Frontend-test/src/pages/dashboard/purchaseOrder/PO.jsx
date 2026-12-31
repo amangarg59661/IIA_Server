@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from "react";
 import { Button, Card, Form, message ,Input , Tag, Modal} from "antd";
 import { HistoryOutlined } from "@ant-design/icons";
-import { useReactToPrint } from "react-to-print";
+// import { useReactToPrint } from "react-to-print";
 import axios from "axios";
 import { useSelector } from "react-redux";
 import Heading from "../../../components/DKG_Heading";
@@ -11,7 +11,8 @@ import ButtonContainer from "../../../components/ButtonContainer";
 import CustomModal from "../../../components/CustomModal";
 import { PoDetails } from "./InputFields";
 import { useLocation } from "react-router-dom";
-import PoFormat from "../../../utils/Po-Format";
+import usePoPrint from "../../../utils/usePoPrint";
+// import PoFormat from "../../../utils/Po-Format";
 import { useLOVValues } from "../../../hooks/useLOVValues";
 import WorkflowProgress from "../../../components/WorkflowProgress";
 const calculateLineAmounts = (item) => {
@@ -1021,12 +1022,14 @@ if (field.name === "buyBackAmount") {
 
   // --- Printing Function ---
 
-   const printComponentRef = useRef(); 
+  //  const printComponentRef = useRef(); 
 
-    const handlePrint = useReactToPrint({
-        content: () => printComponentRef.current,
-        documentTitle: `Po - ${formData?.poId || "Draft"}`
-    });
+  //   const handlePrint = useReactToPrint({
+  //       content: () => printComponentRef.current,
+  //       documentTitle: `Po - ${formData?.poId || "Draft"}`
+  //   });
+  const { printPo, printNode } = usePoPrint();
+const handlePrint = () => printPo(formData?.poId, formData);
 
 
    const fetchPoVersionHistory = async (pid) => {
@@ -1427,7 +1430,8 @@ if (field.name === "buyBackAmount") {
     />
 </Modal>
        <div style={{ display: "none" }}>
-                <PoFormat ref={printComponentRef} po={formData} />
+                {/* <PoFormat ref={printComponentRef} po={formData} /> */}
+                {printNode}
       </div>
     </Card>
   );

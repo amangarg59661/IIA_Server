@@ -1,59 +1,28 @@
-// import React, { forwardRef } from "react";
-// import logo from "../assets/images/iia-logo.png"; // Local logo as fallback
-
-// const PoFormat = forwardRef(({ po = {} }, ref) => {
-//   // Safely access nested poFormateData properties with optional chaining and defaults
-//   // const data = po.poFormateData || {};
-//   // const materialDetails = data.materialDetails || [];
-//   // const poHistory = po.poHistory || [];
-// const safePo = po || {};   // detailsData can be null while loading
-// const data = safePo.poFormateData || mapPo(safePo);
-// const materialDetails = data.materialDetails || [];
-// const poHistory = safePo.poHistory || [];
-
-// const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("en-GB") : "");
-
-// const mapPo = (po = {}) => {
-//   const tender = po.tenderDetails || {};
-//   let total = 0, totalGst = 0;
-
-//   const materialDetails = (po.purchaseOrderAttributes || []).map((m) => {
-//     const base = (m.quantity || 0) * (m.rate || 0);
-//     const duty = (base * (m.duties || 0)) / 100;
-//     const lineTotal = base + duty + (m.freightCharge || 0);
-//     total += lineTotal;
-//     totalGst += (base * (m.gst || 0)) / 100;
-//     return {
-//       ...m,
-//       unitPrice: m.rate,
-//       gstRate: `${m.gst || 0}%`,
-//       duties: `${m.duties || 0}%`,
-//       totalMaterialPrice: lineTotal.toFixed(2),
-//     };
-//   });
-
-//   const unique = (key) =>
-//     [...new Set(materialDetails.map((m) => m[key]).filter(Boolean))].join(", ");
 import React, { forwardRef } from "react";
 import logo from "../assets/images/iia-logo.png"; // Local logo as fallback
-
+const IIA_CONSIGNEE =
+  "Indian Institute of Astrophysics, 2nd Block, 100 Feet Road, Koramangala, Bangalore – 560 034, Karnataka State, Ph: 080 – 2254 1340 / 1234, Email: purchase@iiap.res.in";
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("en-GB") : "");
-
+const orZero = (v) => (v == null || v === "" || v === "null" ? 0 : v);
 const mapPo = (po = {}) => {
   const tender = po.tenderDetails || {};
   let total = 0, totalGst = 0;
 
-  const materialDetails = (po.purchaseOrderAttributes || []).map((m) => {
-    const base = (m.quantity || 0) * (m.rate || 0);
-    const duty = (base * (m.duties || 0)) / 100;
-    const lineTotal = base + duty + (m.freightCharge || 0);
+  // const materialDetails = (po.purchaseOrderAttributes || []).map((m) => {
+  //   const base = (m.quantity || 0) * (m.rate || 0);
+  //   const duty = (base * (m.duties || 0)) / 100;
+  //   const lineTotal = base + duty + (m.freightCharge || 0);
+  const materialDetails = (po.materialDtlList || po.purchaseOrderAttributes || []).map((m) => {
+  const base = Number(m.quantity || 0) * Number(m.rate || 0);
+  const duty = ( Number(m.duties || 0));
+  const lineTotal = base + duty + Number(m.freightCharge || 0);
     total += lineTotal;
     totalGst += (base * (m.gst || 0)) / 100;
     return {
       ...m,
       unitPrice: m.rate,
       gstRate: `${m.gst || 0}%`,
-      duties: `${m.duties || 0}%`,
+      duties: `${m.duties || 0}`,
       totalMaterialPrice: lineTotal.toFixed(2),
     };
   });
@@ -84,7 +53,26 @@ const mapPo = (po = {}) => {
 
 const PoFormat = forwardRef(({ po }, ref) => {
   const safePo = po || {}; // detailsData can be null while loading
-  const data = safePo.poFormateData || mapPo(safePo);
+  // const data = safePo.poFormateData || mapPo(safePo);
+  // Rows and totals are always calculated here. poFormateData only supplies
+// the fields the main response does not have.
+const saved = safePo.poFormateData || {};
+const base = mapPo(safePo);
+const data = {
+  ...base,
+  gstin: saved.gstin,
+  contactNumber: saved.contactNumber,
+  email: saved.email,
+  indentDates: saved.indentDates,
+  officerSignatureBase64: saved.officerSignatureBase64,
+  quotationNo: safePo.quotationNumber,
+  // "Bangalore" is the form default, so print the full institute address
+consigneeLocation:
+  !base.consigneeLocation || base.consigneeLocation === "Bangalore"
+    ? IIA_CONSIGNEE
+    : base.consigneeLocation,
+  // consigneeLocation: saved.consigneeLocation || base.consigneeLocation,
+};
   const materialDetails = data.materialDetails || [];
   const poHistory = safePo.poHistory || [];
 
@@ -382,7 +370,9 @@ const PoFormat = forwardRef(({ po }, ref) => {
               <th>Unit Price ({(materialDetails[0] && materialDetails[0].currency) || ""})</th>
               <th>GST Rate</th>
               <th>Duties</th>
+              {/* <th> GST on Duties</th> */}
               <th>Frieght Charges</th>
+              {/* <th> GST on Freight</th> */}
               <th>Total Price ({(materialDetails[0] && materialDetails[0].currency) || ""})</th>
             </tr>
           </thead>
@@ -395,8 +385,12 @@ const PoFormat = forwardRef(({ po }, ref) => {
                 <td>{mat.uom}</td>
                 <td>{mat.unitPrice}</td>
                 <td>{mat.gstRate}</td>
-                <td>{mat.duties}</td>
-                <td> {mat.freightCharge}</td>
+                <td>{orZero(mat.duties)}</td>
+                {/* <td>{orZero(mat.gstDuties)}</td> */}
+<td>{orZero(mat.freightCharge)}</td>
+{/* <td>{orZero(mat.gstFreight)}</td> */}
+                {/* <td>{mat.duties}</td>
+                <td> {mat.freightCharge}</td> */}
                 <td>{mat.totalMaterialPrice}</td>
               </tr>
             ))}
@@ -476,9 +470,9 @@ const PoFormat = forwardRef(({ po }, ref) => {
           Liquidated Damages: @ 0.5% per week to a maximum of 10% of PO value will be deducted for delay in delivery.
           <br />
           Performance & Warranty Security:{" "}
-  {data.performanceAndWarrantySecurity && data.performanceAndWarranty ? (
+  {data.performanceAndWarrantySecurity && data.performanceAndWarranty || data.applicablePbgToBeSubmitted ? (
     <span>
-      CCY Amount ({data.currencyOfMaterial} {data.performanceAndWarrantySecurity}) (computed as per percentage {data.performanceAndWarranty} mentioned in PO) to be submitted within 14 days from the date of purchase order as Security towards performance and warranty whose validity shall be 60 days beyond warranty/contract period.
+      CCY Amount ({data.currencyOfMaterial} {data.performanceAndWarrantySecurity}) (computed as per percentage {data.performanceAndWarranty || data.applicablePbgToBeSubmitted} mentioned in PO) to be submitted within 14 days from the date of purchase order as Security towards performance and warranty whose validity shall be 60 days beyond warranty/contract period.
     </span>
   ) : (
     <span>-</span>

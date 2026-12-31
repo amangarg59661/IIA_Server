@@ -34,7 +34,8 @@ import { baseURL } from '../../../App';
 import ProjectBudgetDisplay from '../../../components/ProjectBudgetDisplay';
 // Add after: import ProjectBudgetDisplay from '../../../components/ProjectBudgetDisplay';
 import PrintFormate from '../../../utils/PrintFormate';
-import PoFormat from '../../../utils/Po-Format';
+// import PoFormat from '../../../utils/Po-Format'; 
+import usePoPrint from '../../../utils/usePoPrint';
 import TenderPrintFormat from '../../../utils/TenderPrintFormat';
 import { useReactToPrint } from 'react-to-print';
 
@@ -63,7 +64,7 @@ const QueueModal = ({
   const printComponentRef = useRef();
   const workflowId = parseInt(selectedRecord?.workflowId, 10);
   const printFormatAvailable = [1, 3, 4, 7].includes(workflowId);
-
+const { printPo, printNode } = usePoPrint();
   const handlePrint = useReactToPrint({
     content: () => printComponentRef.current,
     documentTitle: `Indent - ${detailsData?.indentId || selectedRecord?.requestId || "Draft"}`,
@@ -74,6 +75,10 @@ const QueueModal = ({
       message.warning("Print format not available. Share the format so it can be configured.");
       return;
     }
+      if (workflowId === 3) {
+    printPo(detailsData?.poId || selectedRecord?.requestId, detailsData);
+    return;
+  }
     handlePrint();
   };
 //  const printComponentRef = useRef();
@@ -801,7 +806,7 @@ const QueueModal = ({
                     </div>
                     <div className="detail-item">
                     <strong>PBG Applicable:</strong>{" "}
-                    {detailsData.applicablePbgToBeSubmitted? "Yes" : "No"}
+                    {detailsData.applicablePbgToBeSubmitted}%
                     </div>
                     <div className="detail-item">
                     <strong>INCO Terms:</strong>{" "}
@@ -1953,7 +1958,8 @@ const QueueModal = ({
       </div> */}
        <div style={{ display: "none" }}>
         {workflowId === 1 && <PrintFormate ref={printComponentRef} data={detailsData} />}
-        {workflowId === 3 && <PoFormat ref={printComponentRef} po={detailsData} />}
+        {/* {workflowId === 3 && <PoFormat ref={printComponentRef} po={detailsData} />} */}
+        {workflowId === 3 && printNode}
         {[4, 7].includes(workflowId) && <TenderPrintFormat ref={printComponentRef} data={detailsData} />}
       </div>
     {/* </Modal> */}
